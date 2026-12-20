@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drone mini ESP32 dalam 3D</title>
+<meta name="claude:search" content="Model 3D interaktif empat reka bentuk drone mini ESP32 buatan sendiri: build modul dengan frame cetak 3D, LiteWing yang guna PCB sebagai frame, kit ESP-FLY dan kit E1. Tukar reka bentuk, pusing dan zum dengan jari, ketik bahagian untuk lihat nama dan fungsinya, buka pandangan pecah dan hidupkan kipas berpusing. Seperti paparan produk 3D atau gambar rajah pemasangan.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#141517,#eceef0);--mut:light-dark(#5a5d63,#9a9ea6);--panel:light-dark(#ffffffe8,#1d1f22ea);--line:light-dark(#c9ccd1,#33363b);--acc:#ff4f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Geist,system-ui,sans-serif;overflow:hidden}
+#stage{position:fixed;inset:0;touch-action:none}
+canvas{display:block;width:100%;height:100%;outline:none}
+header{position:fixed;top:0;left:0;right:0;padding:14px 16px 0;pointer-events:none;display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+h1{margin:0;font-size:clamp(22px,4.6vw,34px);line-height:1.05;font-weight:700;letter-spacing:-.01em}
+.sub{margin:6px 0 0;color:var(--mut);font-size:14px;max-width:34em}
+.scale{pointer-events:none;font-size:13px;color:var(--mut);text-align:right;white-space:nowrap}
+.scale b{display:block;height:3px;background:var(--acc);margin:4px 0 2px auto}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:10px 12px calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+button{font:500 15px Geist,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;backdrop-filter:blur(8px)}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}.seg button{min-height:40px;font-size:14px;padding:0 14px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none;justify-content:safe center}
+.chips button{flex:none;min-height:38px;font-size:14px;padding:0 12px}
+#card{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(132px + env(safe-area-inset-bottom));width:min(440px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:none;backdrop-filter:blur(10px)}
+#card.on{display:block}
+#card h2{margin:0 0 4px;font-size:17px;line-height:1.25;display:flex;justify-content:space-between;gap:8px}
+#card p{margin:0;font-size:14.5px;color:var(--ink)}
+#card small{display:block;margin-top:6px;color:var(--mut);font-size:13px}
+#card .x{min-height:32px;padding:0 10px;font-size:13px;border-radius:16px}
+#pin{position:fixed;left:0;top:0;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:3px solid var(--acc);background:#fff;pointer-events:none;display:none;box-shadow:0 0 0 4px #ff4f0033}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);font-size:15px}
+.hint{font-size:13px;color:var(--mut);text-align:center;margin:0}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="load">Memuatkan model 3D…</div>
+<header>
+  <div>
+    <h1 id="ttl">Drone mini ESP32, build modul</h1>
+    <p class="sub" id="sub"></p>
+    <div class="seg" id="seg" role="tablist" aria-label="Pilih reka bentuk"></div>
+  </div>
+  <div class="scale">10 mm<b id="sbar" style="width:40px"></b></div>
+</header>
+<div id="pin"></div>
+<div id="card" role="status" aria-live="polite">
+  <h2><span id="ct"></span><button class="x" id="cx" aria-label="Tutup">Tutup</button></h2>
+  <p id="cd"></p>
+  <small id="cs"></small>
+</div>
+<div id="bar">
+  <div class="chips" id="chips"></div>
+  <div class="ctl">
+    <button id="bx" aria-pressed="false">Pandangan pecah</button>
+    <button id="bs" aria-pressed="true">Kipas berpusing</button>
+    <button id="br">Reset pandangan</button>
+  </div>
+  <p class="hint">Seret untuk pusing, cubit atau skrol untuk zum. Model ilustrasi, bukan lukisan kejuruteraan.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+if (!window.THREE) { $('load').textContent = 'Model 3D tak dapat dimuatkan. Cuba muat semula halaman.'; throw new Error('no three'); }
+
+/* ---------- designs: text ---------- */
+const DESIGNS = {
+  modul: {
+    name: 'Build modul', title: 'Drone mini ESP32, build modul',
+    sub: 'Motor ke motor sekitar 92 mm. Anggaran RM60 hingga RM90, tiada solder SMD.',
+    order: ['esp32','imu','mosfet','motor','prop','batt','frame','wire'],
+    info: {
+      frame:  ['Frame cetak 3D', 'Badan drone dari plastik PLA. Lengan memegang motor, dan plat tengah memegang IMU, ESP32 dan bateri.', 'Tiada printer? Boleh tempah servis cetak 3D.'],
+      esp32:  ['Papan ESP32 Mini', 'Otak drone. Baca sensor, kira kawalan PID, hantar isyarat PWM ke 4 MOSFET dan buka Wi-Fi untuk phone.', 'Disambung ke IMU melalui SPI dan ke setiap MOSFET dengan satu pin.'],
+      imu:    ['Modul IMU (GY-91 atau MPU6050)', 'Gyro dan accelerometer yang beritahu drone kecondongan dan putarannya.', 'Mesti rata dan anak panah X menghala ke depan drone.'],
+      mosfet: ['MOSFET 100N03A ×4', 'Suis laju untuk setiap motor. ESP32 buka dan tutup suis ni ribuan kali sesaat untuk kawal kelajuan.', 'Pasang perintang pull-down 10 kΩ supaya motor tak berpusing sendiri masa boot.'],
+      motor:  ['Motor coreless 8520 ×4', 'Motor berus 3.7V saiz 8.5 × 20 mm. Dua pusing ikut jam, dua lawan jam.', 'Selalunya wayar merah/biru = ikut jam, hitam/putih = lawan jam.'],
+      prop:   ['Kipas 55 mm ×4', 'Dua jenis kipas, A untuk ikut jam dan B untuk lawan jam, dipasang bersilang.', 'Kipas yang terbalik buat drone terus terbalik masa naik.'],
+      batt:   ['Bateri LiPo 1S 3.7V', 'Sumber kuasa, sekitar 1000 mAh dan sekurang-kurangnya 25C supaya cukup arus untuk 4 motor.', 'Connector MX2.0: merah (+), hitam (−). Jangan terbalik.'],
+      wire:   ['Wayar 26 AWG', 'Wayar nipis untuk motor, kuasa bateri dan isyarat ke MOSFET.', 'Pendekkan wayar dan ikat kemas supaya tak kena kipas.']
+    }
+  },
+  lite: {
+    name: 'LiteWing', title: 'LiteWing, PCB jadi frame',
+    sub: 'Part sekitar RM50 tapi perlu solder SMD. Saiz dan warna PCB dalam model ni anggaran dari gambar projek.',
+    order: ['pcbframe','esp32','chips','mosfet','motor','prop','guard','batt'],
+    info: {
+      pcbframe: ['PCB jadi frame', 'Papan litar ni sendiri badan drone. Semua elektronik dah ada atas papan, jadi tiada wayar berselirat.', 'Saiz, bentuk lengan dan warna PCB dalam model ni anggaran.'],
+      esp32:    ['Modul ESP32-WROOM-32', 'Otak drone dan Wi-Fi untuk kawalan phone guna app ESP-Drone.', 'Firmware berasaskan ESP-Drone dari Espressif.'],
+      chips:    ['MPU6050, CP2102N, TP4056 dan slot microSD', 'Gyro untuk kestabilan, cip USB untuk flash firmware, cip cas bateri melalui USB-C, dan slot kad microSD.', 'Semua ni SMD kecil, bahagian paling susah kalau pasang sendiri. Kedudukan dalam model anggaran.'],
+      mosfet:   ['MOSFET SMD ×4', 'Suis kelajuan motor dalam pakej kecil atas PCB.', 'Pakej dan kedudukan dalam model anggaran.'],
+      motor:    ['Motor coreless 720 ×4', 'Motor 7 × 20 mm dipegang terus dalam lubang PCB.', 'Pasangan bersilang pusing arah sama.'],
+      prop:     ['Kipas 55 mm ×4', 'Dua kipas jenis A (ikut jam) dan dua jenis B (lawan jam).', 'Kipas dan gelang dihantar belum dipasang.'],
+      guard:    ['Gelang pelindung ×4', 'Lindung kipas bila terlanggar. Kau pasang sendiri.', 'Bentuk dan cara pasang dalam model anggaran.'],
+      batt:     ['Bateri 1S', 'Projek guna bateri Li-ion 1300 mAh. Kit dijual tanpa bateri.', 'Saiz dan cara ikat bateri dalam model anggaran.']
+    }
+  },
+  fly: {
+    name: 'ESP-FLY', title: 'Kit ESP-FLY (Seeed)',
+    sub: '67 × 67 × 31 mm, 25 g dengan bateri. Sekitar RM250, board IMU dan driver dah siap pasang.',
+    order: ['xiao','fc','cover','frame','motor','prop','batt','legs','wire'],
+    info: {
+      xiao:  ['XIAO ESP32-S3 dengan antena', 'Otak drone, disolder atas board IMU dan driver. Antena luaran u.FL untuk Wi-Fi lebih jauh.', 'Bateri dicas melalui USB-C pada XIAO.'],
+      fc:    ['Board IMU dan driver motor', 'PCB 4 lapis yang dah siap pasang: MPU6050, 4 MOSFET SI2300 dan LED.', 'Kau cuma solder pin XIAO dan wayar motor.'],
+      cover: ['Penutup atas', 'Lindung elektronik. Ada versi FPV untuk kamera analog kecil.', 'Bentuk dalam model anggaran.'],
+      frame: ['Frame cetak 3D tertutup', 'Badan kelas 50 mm, sekitar 4 g, datang dalam kit.', 'Bentuk dan warna dalam model anggaran.'],
+      motor: ['Motor coreless 615 ×4', 'Motor 6 × 15 mm, sekitar 70,000 RPM, wayar dah tersambung.', 'Dua ikut jam, dua lawan jam.'],
+      prop:  ['Kipas 30 mm tiga bilah ×4', 'Kit bagi 8 kipas: 4 ikut jam dan 4 lawan jam.', ''],
+      batt:  ['LiPo 1S 250 mAh', 'Sekitar 5 minit terbang. Diikat dengan zip tie.', 'Connector JST-PH 2 pin.'],
+      legs:  ['Kaki pendarat ×4', 'Wayar enamel padu yang jadi kaki.', 'Bentuk dalam model anggaran.'],
+      wire:  ['Wayar kuasa 24 AWG', 'Sambung bateri ke XIAO.', '']
+    }
+  },
+  e1: {
+    name: 'E1', title: 'Kit E1',
+    sub: 'Sekitar RM110 dengan bateri dan charger, perlu solder SMD. Banyak butiran dalam model ni diteka dari gambar penjual.',
+    order: ['esp32','fc','arms','motor','prop','batt'],
+    info: {
+      fc:    ['Papan kawalan E1', 'PCB dengan MPU-6500, MOSFET dan LED yang kau solder sendiri (SMD). Kit bagi part spare.', 'Saiz, bentuk dan warna diteka; penjual tak tunjuk lukisan.'],
+      esp32: ['ESP32-S3 SuperMini', 'Otak drone. Kawal guna browser phone melalui Wi-Fi, tiada app perlu dipasang.', 'Juga sokong remote ELRS, CRSF dan SBUS.'],
+      arms:  ['Lengan dan penyambung logam', 'Lengan disambung ke PCB dengan penyambung logam, ikut gambar penjual.', 'Bentuk diteka dari gambar.'],
+      motor: ['Motor coreless ×4', 'Gambar penjual tunjuk motor perak dan hitam, mungkin untuk dua arah pusingan.', 'Saiz motor diteka (7 × 16 mm).'],
+      prop:  ['Kipas ×4', 'Dua ikut jam, dua lawan jam.', 'Saiz kipas diteka (45 mm).'],
+      batt:  ['Bateri 1S', 'Satu penjual masukkan bateri dan charger dalam kit; penjual lain jual tanpa bateri.', 'Saiz diteka.']
+    }
+  }
+};
+const KEYS = ['modul','lite','fly','e1'];
+
+/* ---------- renderer & scene ---------- */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 1, 2000);
+{
+  const envScene = new THREE.Scene();
+  envScene.add(new THREE.Mesh(new THREE.BoxGeometry(100,100,100), new THREE.MeshBasicMaterial({color:0x3a3d42, side:THREE.BackSide})));
+  const lamp = (w,h,x,y,z,c) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w,h), new THREE.MeshBasicMaterial({color:c, side:THREE.DoubleSide})); m.position.set(x,y,z); m.lookAt(0,0,0); envScene.add(m); };
+  lamp(60,20,0,45,0,0xffffff); lamp(30,40,-45,10,10,0xdfe8ff); lamp(30,40,45,5,-10,0xfff0e0); lamp(80,10,0,-10,45,0x8a8f96);
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(envScene, 0.02).texture;
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x444448, 0.6));
+const keyL = new THREE.DirectionalLight(0xffffff, 2.2);
+keyL.position.set(60,140,80); keyL.castShadow = true; keyL.shadow.mapSize.set(2048,2048);
+Object.assign(keyL.shadow.camera, {left:-90,right:90,top:90,bottom:-90,near:10,far:400}); keyL.shadow.camera.updateProjectionMatrix();
+keyL.shadow.bias = -0.0004; scene.add(keyL);
+const rim = new THREE.DirectionalLight(0xffe6d6, 0.8); rim.position.set(-80,40,-90); scene.add(rim);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(600,600), new THREE.ShadowMaterial({opacity:0.22}));
+ground.rotation.x = -Math.PI/2; ground.position.y = -40; ground.receiveShadow = true; scene.add(ground);
+
+/* ---------- procedural textures ---------- */
+const mk = (w,h,draw,color) => { const c = document.createElement('canvas'); c.width=w; c.height=h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (color) t.encoding = THREE.sRGBEncoding; t.anisotropy = 8; return t; };
+let seed = 7; const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+function pcbTex(base, trace, silk, labels, opts={}) {
+  return mk(1024, 1024, (g,w,h) => {
+    g.fillStyle = base; g.fillRect(0,0,w,h);
+    g.strokeStyle = trace; g.lineCap='round'; g.lineJoin='round';
+    for (let i=0;i<(opts.traces||70);i++){ g.lineWidth = 3+rnd()*5; g.beginPath(); let x=rnd()*w, y=rnd()*h; g.moveTo(x,y); for(let k=0;k<3;k++){ if(rnd()<.5) x+=(rnd()-.5)*w*.5; else y+=(rnd()-.5)*h*.5; const d=(rnd()-.5)*60; g.lineTo(x+d,y+d); g.lineTo(x+d,y);} g.stroke(); }
+    for (let i=0;i<90;i++){ const x=rnd()*w, y=rnd()*h; g.fillStyle='#c9a24a'; g.beginPath(); g.arc(x,y,6,0,7); g.fill(); g.fillStyle='#111'; g.beginPath(); g.arc(x,y,2.5,0,7); g.fill(); }
+    g.fillStyle = silk; g.textBaseline = 'middle';
+    labels.forEach(([t,x,y,s,rot]) => { g.save(); g.translate(x*w,y*h); g.rotate(rot||0); g.font = `600 ${s}px Geist, Arial, sans-serif`; g.fillText(t,0,0); g.restore(); });
+    if (opts.frameLine){ g.strokeStyle = silk; g.lineWidth=4; g.strokeRect(18,18,w-36,h-36); }
+  }, true);
+}
+const plaBump = mk(256,256,(g,w,h)=>{ g.fillStyle='#808080'; g.fillRect(0,0,w,h); for(let y=0;y<h;y+=4){ g.fillStyle=`rgba(255,255,255,${.25+rnd()*.15})`; g.fillRect(0,y,w,2);} });
+plaBump.wrapS = plaBump.wrapT = THREE.RepeatWrapping; plaBump.repeat.set(6,6);
+const brushed = mk(256,256,(g,w,h)=>{ g.fillStyle='#777'; g.fillRect(0,0,w,h); for(let i=0;i<500;i++){ g.fillStyle=`rgba(${rnd()<.5?255:0},${rnd()<.5?255:0},${rnd()<.5?255:0},.08)`; g.fillRect(0,rnd()*h,w,1);} });
+brushed.wrapS = brushed.wrapT = THREE.RepeatWrapping;
+const battLabel = (bg1,bg2,big,small) => mk(1024,640,(g,w,h)=>{
+  const gr = g.createLinearGradient(0,0,w,0); gr.addColorStop(0,bg1); gr.addColorStop(1,bg2); g.fillStyle = gr; g.fillRect(0,0,w,h);
+  g.fillStyle='#ffffff22'; g.fillRect(0,h*.62,w,h*.1);
+  g.fillStyle='#fff'; g.font='700 120px Geist, Arial'; g.fillText(big,60,190);
+  g.font='500 64px Geist, Arial'; g.fillText(small,62,320);
+  g.fillStyle='#ffffffaa'; g.font='500 36px Geist, Arial'; g.fillText('Sampel label, bukan produk sebenar',62,h*.86);
+}, true);
+
+/* ---------- materials ---------- */
+const std = o => new THREE.MeshStandardMaterial(o);
+const M = {
+  pla:    std({color:0xf2561d, roughness:.62, metalness:0, bumpMap:plaBump, bumpScale:.25}),
+  plaW:   std({color:0xeeeeea, roughness:.6, metalness:0, bumpMap:plaBump, bumpScale:.25}),
+  plaK:   std({color:0x26282c, roughness:.55, metalness:0}),
+  can:    std({color:0xd7dade, roughness:.28, metalness:1, roughnessMap:brushed}),
+  canK:   std({color:0x2a2b2e, roughness:.35, metalness:.8}),
+  canEnd: std({color:0xb9a27a, roughness:.35, metalness:1}),
+  shaft:  std({color:0xeeeeee, roughness:.15, metalness:1}),
+  gold:   std({color:0xe0b35a, roughness:.25, metalness:1}),
+  tin:    std({color:0xcfd3d8, roughness:.3, metalness:1}),
+  copper: std({color:0xc77b3e, roughness:.3, metalness:1}),
+  shield: std({color:0xc4c8cc, roughness:.32, metalness:1, roughnessMap:brushed}),
+  ic:     std({color:0x17181a, roughness:.55, metalness:0}),
+  usb:    std({color:0xbfc3c7, roughness:.25, metalness:1}),
+  propA:  new THREE.MeshPhysicalMaterial({color:0x1a1b1e, roughness:.25, transparent:true, opacity:.82, clearcoat:.6, side:THREE.DoubleSide}),
+  propB:  new THREE.MeshPhysicalMaterial({color:0xe9eef2, roughness:.15, transparent:true, opacity:.55, clearcoat:.8, side:THREE.DoubleSide}),
+  propR:  new THREE.MeshPhysicalMaterial({color:0xd8261c, roughness:.2, transparent:true, opacity:.75, clearcoat:.6, side:THREE.DoubleSide}),
+  guard:  std({color:0x1d1e21, roughness:.5}),
+  rubber: std({color:0x111214, roughness:.9}),
+  pouch:  std({color:0xc9ccd0, roughness:.25, metalness:.9}),
+  connW:  std({color:0xf3f1ea, roughness:.6}),
+  strap:  std({color:0x1b1c1f, roughness:.85}),
+  smd:    std({color:0x6b4e2e, roughness:.5}),
+  ceram:  std({color:0xe8e4da, roughness:.4}),
+  led:    std({color:0xff2a2a, emissive:0xff2020, emissiveIntensity:1.5, roughness:.3}),
+  ledB:   std({color:0x2a6cff, emissive:0x2060ff, emissiveIntensity:1.5, roughness:.3}),
+  pcbEdge:std({color:0xc9b77f, roughness:.7}),
+};
+const topMat = (base,trace,silk,labels,o) => std({map:pcbTex(base,trace,silk,labels,o), roughness:.38});
+const T = {
+  esp:  topMat('#15181c','#22272d','#e8e8e8',[['ESP32 MINI',.06,.92,54],['IO5',.04,.07,30],['IO18',.16,.07,30],['IO23',.3,.07,30],['IO19',.44,.07,30],['3V3',.6,.07,30],['GND',.75,.07,30]],{frameLine:true}),
+  mod:  topMat('#101214','#1b1e22','#d8d8d8',[['ESP32-WROOM',.08,.5,90]]),
+  imu:  topMat('#1b4fa6','#2a62c0','#f2f2f2',[['GY-91',.08,.18,110],['VIN GND SCL SDA SAO NCS',.05,.92,52],['X →',.62,.52,90],['Y',.14,.52,80,-Math.PI/2]]),
+  xiao: topMat('#14161a','#1f2328','#dddddd',[['XIAO',.1,.85,120]]),
+  fcF:  topMat('#0f5132','#14693f','#f0f0f0',[['ESP-FLY',.1,.12,110],['M1',.06,.5,60],['M2',.82,.5,60],['IMU',.42,.55,70]]),
+  mini: topMat('#121315','#1d1f23','#e6e6e6',[['ESP32-S3',.1,.12,96],['SuperMini',.1,.88,80]]),
+  e1:   topMat('#0e5b45','#13775a','#f4f4f4',[['E1',.08,.1,150],['MPU-6500',.38,.62,58],['M1',.06,.9,58],['M2',.84,.9,58],['M3',.84,.08,58],['M4',.06,.08,58]],{frameLine:true}),
+};
+const liteTex = pcbTex('#101114','#1c1e22','#f2c14e',[['LiteWing',.36,.36,64],['ESP32 DRONE',.38,.62,40],['M1',.18,.18,40],['M2',.78,.18,40],['M3',.78,.8,40],['M4',.18,.8,40],['FRONT ↑',.44,.12,36]]);
+liteTex.wrapS = liteTex.wrapT = THREE.ClampToEdgeWrapping;
+
+/* ---------- build context ---------- */
+const designs = {};
+let D = null;
+function begin(key){ D = designs[key] = {key, root:new THREE.Group(), parts:{}, explodables:[], props:[], wires:new THREE.Group(), view:{}}; D.root.visible = false; scene.add(D.root); }
+function reg(key, obj, explode){
+  obj.userData.part = key;
+  const P = (D.parts[key] ||= {meshes:[], groups:[]});
+  obj.traverse(o => { if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); o.userData.part = key; P.meshes.push(o); } });
+  P.groups.push(obj);
+  if (explode){ obj.userData.base = obj.position.clone(); obj.userData.off = explode; D.explodables.push(obj); }
+  D.root.add(obj); return obj;
+}
+function finish(wireKey){ if (D.wires.children.length) reg(wireKey || 'wire', D.wires, null); }
+const V = (x,y,z) => new THREE.Vector3(x,y,z);
+const box = (w,h,d,mat) => new THREE.Mesh(new THREE.BoxGeometry(w,h,d), mat);
+const cyl = (r1,r2,h,mat,seg=32) => new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg), mat);
+const pcb = (w,d,t,top) => new THREE.Mesh(new THREE.BoxGeometry(w,t,d), [M.pcbEdge,M.pcbEdge,top,M.ic,M.pcbEdge,M.pcbEdge]);
+const at = (o,x,y,z) => { o.position.set(x,y,z); return o; };
+const ANG = [45,135,225,315].map(a => a*Math.PI/180);
+const CW = [true,false,true,false];
+function wire(pts, color, r=.33){
+  const curve = new THREE.CatmullRomCurve3(pts.map(p=>V(...p)), false, 'centripetal');
+  const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 64, r, 10, false), std({color, roughness:.45}));
+  D.wires.add(m); return m;
+}
+function motor(rad, len, mat){
+  const g = new THREE.Group();
+  g.add(cyl(rad,rad,len,mat||M.can,48));
+  g.add(at(cyl(rad,rad*.94,.8,M.canEnd,48),0,len/2+.4,0));
+  g.add(at(cyl(rad*.33,rad*.33,1,M.shaft,24),0,len/2+1.1,0));
+  g.add(at(cyl(rad*.94,rad,1,M.canEnd,48),0,-len/2-.4,0));
+  for (let k=0;k<6;k++){ const sl = box(rad*.28,len*.12,.3,M.ic); const t=k/6*Math.PI*2; sl.position.set(Math.cos(t)*rad*.99,len*.3,Math.sin(t)*rad*.99); sl.rotation.y=-t+Math.PI/2; g.add(sl); }
+  g.add(at(cyl(.4,.4,4,M.shaft,12),0,len/2+3,0));
+  return g;
+}
+function bladeGeo(radius, chord){
+  const k = radius/27.5, c = chord/7;
+  const s = new THREE.Shape();
+  s.moveTo(2.2*k,-1.6*c); s.bezierCurveTo(9*k,-4.6*c, 20*k,-4.4*c, 26.5*k,-1.4*c); s.quadraticCurveTo(27.6*k,0, 26.4*k,1.1*c); s.bezierCurveTo(19*k,2.6*c, 9*k,2.8*c, 2.2*k,1.6*c); s.lineTo(2.2*k,-1.6*c);
+  const g = new THREE.ExtrudeGeometry(s,{depth:.5,bevelEnabled:true,bevelSize:.15,bevelThickness:.12,bevelSegments:1,curveSegments:20});
+  g.translate(0,0,-.25);
+  const p = g.attributes.position;
+  for (let i=0;i<p.count;i++){ const x=p.getX(i), y=p.getY(i), z=p.getZ(i); const t = .42 - x/(27*k)*.25; const co=Math.cos(t), si=Math.sin(t); p.setY(i, y*co - z*si); p.setZ(i, y*si + z*co); }
+  g.computeVertexNormals(); return g;
+}
+function prop(diam, blades, mat, cw, hubR=2.6){
+  const g = new THREE.Group(), spin = new THREE.Group(); g.add(spin);
+  const bg = bladeGeo(diam/2, blades===3 ? 5.5 : 7);
+  spin.add(cyl(hubR,hubR*1.1,hubR*1.6,mat));
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(hubR,24,12,0,Math.PI*2,0,Math.PI/2), mat); cap.position.y = hubR*.8; spin.add(cap);
+  for (let k=0;k<blades;k++){ const b = new THREE.Mesh(bg, mat); b.rotation.x = -Math.PI/2; const h = new THREE.Group(); h.add(b); h.rotation.y = k*Math.PI*2/blades; if(!cw) h.scale.z = -1; spin.add(h); }
+  g.userData.spin = spin; g.userData.dir = cw ? -1 : 1;
+  D.props.push(g); return g;
+}
+function wroom(){
+  const g = new THREE.Group();
+  g.add(pcb(18,25.5,.9,T.mod));
+  g.add(at(box(15.6,2.4,17.6,M.shield),0,1.65,2.8));
+  for (let i=0;i<7;i++){ g.add(at(box(.5,.05,5,M.gold),-6+i*2,.5,-9.5)); if(i<6) g.add(at(box(2,.05,.5,M.gold),-5+i*2,.5, i%2? -7:-12)); }
+  return g;
+}
+function battery(w,h,d,label){
+  const g = new THREE.Group();
+  g.add(box(w,h,d,M.pouch));
+  const l = new THREE.Mesh(new THREE.PlaneGeometry(w*.9,d*.88), std({map:label, roughness:.45}));
+  l.rotation.x = -Math.PI/2; l.position.y = h/2+.03; g.add(l);
+  const l2 = l.clone(); l2.rotation.x = Math.PI/2; l2.position.y = -h/2-.03; g.add(l2);
+  g.add(at(box(Math.min(4,w*.1),h*.9,d*.88,std({color:0xe7e2c6, roughness:.6})), w/2+1.5, 0, 0));
+  return g;
+}
+// extruded PCB outline whose top cap carries the texture (UV = mm)
+function shapedPCB(shape, thick, tex, span){
+  const geo = new THREE.ExtrudeGeometry(shape,{depth:thick,bevelEnabled:false,curveSegments:40});
+  const t = tex.clone(); t.needsUpdate = true; t.repeat.set(1/span, 1/span); t.offset.set(.5,.5);
+  const m = new THREE.Mesh(geo, [std({map:t, roughness:.36}), M.pcbEdge]);
+  m.rotation.x = -Math.PI/2; return m;
+}
+
+/* ================= design 1: build modul ================= */
+begin('modul'); D.view = {dist:300};
+{
+  const R = 46;
+  const f = new THREE.Group();
+  const s = new THREE.Shape(); const hw = 22, rr = 6;
+  s.moveTo(-hw+rr,-hw); s.lineTo(hw-rr,-hw); s.quadraticCurveTo(hw,-hw,hw,-hw+rr); s.lineTo(hw,hw-rr); s.quadraticCurveTo(hw,hw,hw-rr,hw); s.lineTo(-hw+rr,hw); s.quadraticCurveTo(-hw,hw,-hw,hw-rr); s.lineTo(-hw,-hw+rr); s.quadraticCurveTo(-hw,-hw,-hw+rr,-hw);
+  [[-8,0],[8,0]].forEach(([x,y]) => { const h = new THREE.Path(); h.absarc(x,y,3.2,0,Math.PI*2,true); s.holes.push(h); });
+  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(s,{depth:2.4,bevelEnabled:true,bevelSize:.5,bevelThickness:.4,bevelSegments:2}), M.pla);
+  plate.rotation.x = -Math.PI/2; f.add(plate);
+  ANG.forEach(a => {
+    const len = R - 14;
+    const arm = box(len, 3, 6.5, M.pla); arm.position.set(Math.cos(a)*(14+len/2), 1.5, Math.sin(a)*(14+len/2)); arm.rotation.y = -a; f.add(arm);
+    const an = new THREE.Shape(); an.absarc(0,0,6.2,0,Math.PI*2,false);
+    const hole = new THREE.Path(); hole.absarc(0,0,4.35,0,Math.PI*2,true); an.holes.push(hole);
+    const ring = new THREE.Mesh(new THREE.ExtrudeGeometry(an,{depth:9,bevelEnabled:true,bevelSize:.3,bevelThickness:.3,bevelSegments:2,curveSegments:40}), M.pla);
+    ring.rotation.x = -Math.PI/2; ring.position.set(Math.cos(a)*R, -3, Math.sin(a)*R); f.add(ring);
+    f.add(at(box(2.5,14,2.5,M.pla), Math.cos(a)*(R-9), -6, Math.sin(a)*(R-9)));
+  });
+  const tri = new THREE.Shape(); tri.moveTo(0,5.5); tri.lineTo(-3.5,0); tri.lineTo(3.5,0); tri.lineTo(0,5.5);
+  const arrow = new THREE.Mesh(new THREE.ExtrudeGeometry(tri,{depth:.6,bevelEnabled:false}), std({color:0xffffff, roughness:.6}));
+  arrow.rotation.x = Math.PI/2; arrow.position.set(0,3.4,16); f.add(arrow);
+  reg('frame', f, V(0,0,0));
+
+  const imu = new THREE.Group();
+  imu.add(pcb(21,15,1.6,T.imu));
+  imu.add(at(box(4,1,4,M.ic),-2,1.3,0)); imu.add(at(box(3,.9,3,M.ic),4,1.25,-2)); imu.add(at(box(3,1.1,1.6,M.ic),5,1.35,3));
+  for (let i=0;i<6;i++) imu.add(at(cyl(.6,.6,1.7,M.gold,12),-8.9+i*2.8,.2,6.2));
+  for (let i=0;i<5;i++) imu.add(at(box(1,.6,.5,M.smd),-6+i*2.2,1.1,-4.5));
+  imu.position.set(0,4.4,0); reg('imu', imu, V(0,12,0));
+
+  const e = new THREE.Group();
+  e.add(pcb(39,31,1.6,T.esp));
+  const w = wroom(); w.position.set(-6,1.25,-1); e.add(w);
+  e.add(at(box(7.6,2.6,5.6,M.usb),13,2.1,13.4));
+  [[4,10.5],[10,10.5]].forEach(([x,z])=>{ e.add(at(box(3.2,1.4,2.6,M.tin),x,1.5,z)); e.add(at(box(1.5,.7,1.5,M.ic),x,2.4,z)); });
+  e.add(at(box(5,1.2,4,M.ic),11,1.4,-2)); e.add(at(box(3,1.2,1.8,M.ic),11,1.4,4));
+  for (let i=0;i<8;i++) e.add(at(box(1.2,.7,.6,M.smd),6+(i%4)*2.2,1.15,-9+Math.floor(i/4)*2));
+  e.add(at(box(1.2,.6,.8,M.led),16,1.1,-12));
+  for (let i=0;i<14;i++) [-14.3,14.3].forEach(z => e.add(at(cyl(.9,.9,.12,M.gold,16),-16.5+i*2.54,.85,z)));
+  [[-17,-13],[17,-13],[-17,13],[17,13]].forEach(([x,z]) => e.add(at(cyl(1.6,1.6,7,M.pla,16),x,-4.3,z)));
+  e.position.set(0,11.2,0); reg('esp32', e, V(0,26,0));
+
+  ANG.forEach(a => {
+    const g = new THREE.Group();
+    g.add(at(box(6.5,2.3,6,M.ic),0,1.15,0)); g.add(at(box(5.2,.5,1.6,M.tin),0,.25,-3.6));
+    [-2.3,2.3].forEach(x => g.add(at(box(.8,.4,2.6,M.tin),x,.2,4.1)));
+    g.add(at(box(2,.5,1.2,M.ic),0,.25,6.4)); [-1,1].forEach(x => g.add(at(box(.4,.52,1.2,M.tin),x,.26,6.4)));
+    g.position.set(Math.cos(a)*27, 3, Math.sin(a)*27); g.rotation.y = -a + Math.PI/2;
+    reg('mosfet', g, V(Math.cos(a)*8, 8, Math.sin(a)*8));
+  });
+  ANG.forEach((a,i) => {
+    reg('motor', at(motor(4.25,20), Math.cos(a)*R, 4.5, Math.sin(a)*R), V(Math.cos(a)*10, 0, Math.sin(a)*10));
+    reg('prop', at(prop(55,2,CW[i]?M.propA:M.propB,CW[i]), Math.cos(a)*R, 19.9, Math.sin(a)*R), V(0,16,0));
+  });
+  const b = battery(40,9.5,25,battLabel('#1f5fbf','#163f86','LiPo 1S','3.7V  1000mAh  25C'));
+  b.add(at(box(6,10.6,26.4,M.strap),-8,0,0)); b.position.set(-2,-6.8,0); reg('batt', b, V(0,-22,0));
+
+  ANG.forEach((a,i) => {
+    const c = Math.cos(a), s = Math.sin(a), px = -s, pz = c;
+    const colors = CW[i] ? [0xd2261f, 0x1f4fd2] : [0x16171a, 0xf2f2f2];
+    [-.9,.9].forEach((o,k) => wire([[c*R+px*o*1.6,-5.5,s*R+pz*o*1.6],[c*(R-6)+px*o,-1.8,s*(R-6)+pz*o],[c*(R-12)+px*o,3.4,s*(R-12)+pz*o],[c*31+px*o*1.2,3.6,s*31+pz*o*1.2]], colors[k]));
+    const hx = Math.max(-15, Math.min(15, c*17)) + (s>0 ? 0 : 2.54), hz = s>0 ? 14.3 : -14.3;
+    wire([[c*23.5,3.8,s*23.5],[c*21,7.5,s*20],[hx,10.4,hz]], 0xffb400, .25);
+  });
+  wire([[23.4,-3,4],[25,-1,6],[24,2,10],[18,4.6,10]], 0xd2261f, .38);
+  wire([[23.4,-3,-4],[25,-1,-6],[24,2,-10],[18,4.6,-10]], 0x16171a, .38);
+  D.wires.add(at(box(6,3.2,4.5,M.connW),25.2,-.4,0));
+  [0x2e8b57,0x8a2be2,0xff7f50,0x20b2aa].forEach((col,k) => wire([[-7.2+k*2.8,5.2,6.4],[-6+k*2.6,8,9],[-10+k*2.54,10.5,14.3]], col, .22));
+  finish();
+}
+
+/* ================= design 2: LiteWing (PCB frame) ================= */
+begin('lite'); D.view = {dist:290};
+{
+  const R = 42, SPAN = 2*(R+8), body = 17, armW = 4.5, ringR = 7.2;
+  const inside = (x,y) => {
+    if (Math.abs(x) <= body && Math.abs(y) <= body*0.9) return true;
+    for (const a of ANG){ const c=Math.cos(a), sn=Math.sin(a); const u = x*c + y*sn, v = -x*sn + y*c; if (u>0 && u<R && Math.abs(v) < armW) return true; if ((x-c*R)**2 + (y-sn*R)**2 < ringR*ringR) return true; }
+    return false;
+  };
+  const pts = [];
+  for (let i=0;i<720;i++){ const t = i/720*Math.PI*2; let lo=0, hi=R+ringR+2; for (let k=0;k<22;k++){ const m=(lo+hi)/2; if (inside(Math.cos(t)*m, Math.sin(t)*m)) lo=m; else hi=m; } pts.push(new THREE.Vector2(Math.cos(t)*lo, Math.sin(t)*lo)); }
+  const s = new THREE.Shape(pts);
+  ANG.forEach(a => { const h = new THREE.Path(); h.absarc(Math.cos(a)*R, Math.sin(a)*R, 3.5, 0, Math.PI*2, true); s.holes.push(h); });
+  const fr = new THREE.Group(); fr.add(shapedPCB(s, 1.6, liteTex, SPAN));
+  reg('pcbframe', fr, V(0,0,0));
+
+  const w = wroom(); w.rotation.y = Math.PI; w.position.set(0,2.05,-2); reg('esp32', w, V(0,14,0));
+
+  const ch = new THREE.Group();
+  ch.add(at(box(4,.9,4,M.ic),-12,2.05,8));        // MPU6050 (position guessed)
+  ch.add(at(box(5,.9,5,M.ic),12,2.05,8));         // CP2102N
+  ch.add(at(box(4.9,1.4,3.9,M.ic),12,2.3,-10));   // TP4056
+  ch.add(at(box(8.9,3.2,7.3,M.usb),0,3.2,12.2));  // USB-C at rear
+  ch.add(at(box(14,1.8,15,M.shield),0,-.9,-4));   // microSD slot under the board (guessed)
+  for (let i=0;i<8;i++) ch.add(at(box(1.2,.7,.6,M.smd),10.6+(i%4)*1.6,1.95,1+Math.floor(i/4)*1.6));
+  ch.add(at(box(1.2,.6,.8,M.led),15,1.9,-14)); ch.add(at(box(1.2,.6,.8,M.ledB),-15,1.9,-14));
+  reg('chips', ch, V(0,9,0));
+
+  ANG.forEach((a,i) => {
+    const g = new THREE.Group(); g.add(at(box(3,1.1,2.8,M.ic),0,.55,0));
+    [-1,1].forEach(x => g.add(at(box(.5,.3,1,M.tin),x*.95,.15,1.9))); g.add(at(box(.5,.3,1,M.tin),0,.15,-1.9));
+    g.position.set(Math.cos(a)*22, 1.6, Math.sin(a)*22); g.rotation.y = -a;
+    reg('mosfet', g, V(Math.cos(a)*6,7,Math.sin(a)*6));
+
+    const m = motor(3.5,20);
+    const grom = new THREE.Mesh(new THREE.TorusGeometry(3.8,.6,10,32), M.rubber); grom.rotation.x = Math.PI/2; grom.position.y = .6; m.add(grom);
+    m.position.set(Math.cos(a)*R, 2.2, Math.sin(a)*R);
+    reg('motor', m, V(Math.cos(a)*8,-12,Math.sin(a)*8));
+
+    reg('prop', at(prop(55,2,CW[i]?M.propR:M.propA,CW[i]), Math.cos(a)*R, 15.6, Math.sin(a)*R), V(0,14,0));
+
+    const gd = new THREE.Group();
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(30,.9,10,96), M.guard); ring.rotation.x = Math.PI/2; gd.add(ring);
+    [Math.PI/2, -Math.PI/2].forEach(t => { const ang = a + t; const st = box(25.5,1.2,1.6,M.guard); st.position.set(Math.cos(ang)*17.25,0,Math.sin(ang)*17.25); st.rotation.y = -ang; gd.add(st); });
+    gd.add(cyl(4.6,4.6,3,M.guard));
+    gd.position.set(Math.cos(a)*R, 10.5, Math.sin(a)*R);
+    reg('guard', gd, V(Math.cos(a)*14, 8, Math.sin(a)*14));
+  });
+  const b = battery(46,7.5,29,battLabel('#2b2d31','#1a1b1e','1S 3.7V','1300mAh, saiz anggaran'));
+  b.position.set(0,-5.6,0); reg('batt', b, V(0,-16,0));
+  finish();
+}
+
+/* ================= design 3: ESP-FLY kit ================= */
+begin('fly'); D.view = {dist:200};
+{
+  const R = 26.2;
+  const f = new THREE.Group();
+  const rs = (w,d,r) => { const s = new THREE.Shape(); s.moveTo(-w/2+r,-d/2); s.lineTo(w/2-r,-d/2); s.quadraticCurveTo(w/2,-d/2,w/2,-d/2+r); s.lineTo(w/2,d/2-r); s.quadraticCurveTo(w/2,d/2,w/2-r,d/2); s.lineTo(-w/2+r,d/2); s.quadraticCurveTo(-w/2,d/2,-w/2,d/2-r); s.lineTo(-w/2,-d/2+r); s.quadraticCurveTo(-w/2,-d/2,-w/2+r,-d/2); return s; };
+  const plate = new THREE.Mesh(new THREE.ExtrudeGeometry(rs(28,28,5),{depth:1.6,bevelEnabled:true,bevelSize:.4,bevelThickness:.3,bevelSegments:2}), M.plaW);
+  plate.rotation.x = -Math.PI/2; f.add(plate);
+  // side walls of the closed body
+  const wallS = rs(28,28,5); const inner = rs(25,25,3.6); wallS.holes.push(new THREE.Path(inner.getPoints()));
+  const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallS,{depth:8,bevelEnabled:false}), M.plaW); wall.rotation.x = -Math.PI/2; wall.position.y = 1.6; f.add(wall);
+  ANG.forEach(a => {
+    const len = R - 13;
+    const arm = box(len, 2.4, 5.5, M.plaW); arm.position.set(Math.cos(a)*(13+len/2), 1.2, Math.sin(a)*(13+len/2)); arm.rotation.y = -a; f.add(arm);
+    const an = new THREE.Shape(); an.absarc(0,0,4.3,0,Math.PI*2,false); const h = new THREE.Path(); h.absarc(0,0,3.05,0,Math.PI*2,true); an.holes.push(h);
+    const sl = new THREE.Mesh(new THREE.ExtrudeGeometry(an,{depth:8,bevelEnabled:true,bevelSize:.25,bevelThickness:.25,bevelSegments:2,curveSegments:32}), M.plaW);
+    sl.rotation.x = -Math.PI/2; sl.position.set(Math.cos(a)*R, -2, Math.sin(a)*R); f.add(sl);
+  });
+  reg('frame', f, V(0,0,0));
+
+  const fc = new THREE.Group(); fc.add(pcb(22,22,1.2,T.fcF));
+  fc.add(at(box(3,.9,3,M.ic),0,1.05,4));
+  ANG.forEach(a => fc.add(at(box(2.9,1,1.6,M.ic),Math.cos(a)*7.5,1.1,Math.sin(a)*7.5)));
+  for (let i=0;i<6;i++) fc.add(at(box(1,.5,.5,M.smd),-6+i*2.4,.85,-8));
+  fc.add(at(box(1,.5,.7,M.ledB),9.5,.85,9.5)); fc.add(at(box(1,.5,.7,M.led),-9.5,.85,9.5));
+  fc.position.set(0,2.6,0); reg('fc', fc, V(0,8,0));
+
+  const x = new THREE.Group(); x.add(pcb(21,17.5,1.2,T.xiao));
+  x.add(at(box(13,2,12.5,M.shield),-1.5,1.6,0));
+  x.add(at(box(7.4,3.2,8.9,M.usb),8.6,2.2,0));
+  for (let i=0;i<7;i++) [-7.9,7.9].forEach(z => { x.add(at(cyl(.75,.75,.15,M.gold,12),-7.6+i*2.54,.66,z)); x.add(at(cyl(.32,.32,3.2,M.gold,8),-7.6+i*2.54,-1.6,z)); });
+  x.add(at(cyl(1,1,1,M.gold,16),-8.5,1.1,4.5)); // u.FL
+  const ant = box(22,.25,6,std({color:0x1a1b1e, roughness:.5})); ant.position.set(0,6.3,0); x.add(ant);
+  const coax = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-8.5,1.6,4.5),V(-10,4,5),V(-9,6.2,2)]),24,.4,8), std({color:0x8a8d92, roughness:.4})); x.add(coax);
+  x.position.set(0,7,0); reg('xiao', x, V(0,16,0));
+
+  const cv = new THREE.Mesh(new THREE.ExtrudeGeometry(rs(28,28,5),{depth:1.4,bevelEnabled:true,bevelSize:.8,bevelThickness:.8,bevelSegments:3}), M.plaW);
+  cv.rotation.x = -Math.PI/2; const cover = new THREE.Group(); cover.add(cv); cover.position.y = 9.6;
+  reg('cover', cover, V(0,22,0));
+
+  ANG.forEach((a,i) => {
+    reg('motor', at(motor(3,15,CW[i]?M.can:M.canK), Math.cos(a)*R, 5.5, Math.sin(a)*R), V(Math.cos(a)*7,-6,Math.sin(a)*7));
+    reg('prop', at(prop(30,3,CW[i]?M.propB:M.propA,CW[i],1.8), Math.cos(a)*R, 15.2, Math.sin(a)*R), V(0,10,0));
+  });
+  const legs = new THREE.Group();
+  ANG.forEach(a => { const c = Math.cos(a), s = Math.sin(a); legs.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(c*(R-3.2),-1.5,s*(R-3.2)),V(c*(R-2),-8,s*(R-2)),V(c*(R+1),-14,s*(R+1))]),24,.35,8), M.copper)); });
+  reg('legs', legs, V(0,-8,0));
+  const b = battery(30,6,18,battLabel('#d23c2a','#a62519','250mAh','3.7V 25C'));
+  b.add(at(box(3,6.8,19,M.strap),0,.4,0)); b.position.set(0,-3.6,0); reg('batt', b, V(0,-12,0));
+  wire([[16.5,-3,3],[18,-1,3],[15,1,5],[11,6,7.9]], 0xd2261f, .3);
+  wire([[16.5,-3,-3],[18,-1,-3],[15,1,-5],[11,6,-7.9]], 0x16171a, .3);
+  ANG.forEach((a,i) => { const c = Math.cos(a), s = Math.sin(a); const col = CW[i] ? [0xd2261f,0x1f4fd2] : [0x16171a,0xf2f2f2]; [-.7,.7].forEach((o,k) => wire([[c*R-s*o,-2.6,s*R+c*o],[c*(R-5)-s*o,.8,s*(R-5)+c*o],[c*13-s*o,3.4,s*13+c*o],[c*9-s*o,3.6,s*9+c*o]], col[k], .22)); });
+  finish();
+}
+
+/* ================= design 4: E1 kit (mostly guessed) ================= */
+begin('e1'); D.view = {dist:250};
+{
+  const R = 38;
+  const fc = new THREE.Group(); fc.add(pcb(30,30,1.6,T.e1));
+  fc.add(at(box(3,.9,3,M.ic),0,1.25,6));
+  ANG.forEach(a => fc.add(at(box(2.9,1,1.6,M.ic),Math.cos(a)*9.5,1.3,Math.sin(a)*9.5)));
+  for (let i=0;i<8;i++) fc.add(at(box(1,.5,.5,M.smd),-8+i*2.2,1.05,-11));
+  [[12,12,M.led],[-12,12,M.ledB],[12,-12,M.ledB],[-12,-12,M.led]].forEach(([x,z,m]) => fc.add(at(box(1.2,.6,.9,m),x,1.1,z)));
+  reg('fc', fc, V(0,0,0));
+
+  const e = new THREE.Group(); e.add(pcb(22.5,18,1.2,T.mini));
+  e.add(at(box(7,.9,7,M.ic),-1,1.05,0));
+  e.add(at(box(3,1.2,8,M.ceram),-9,1.2,0));
+  e.add(at(box(7.4,3.2,8.9,M.usb),9.4,2.2,0));
+  [[4.5,6],[4.5,-6]].forEach(([x,z]) => { e.add(at(box(3,1.1,2.4,M.tin),x,1.15,z)); });
+  for (let i=0;i<8;i++) [-7.6,7.6].forEach(z => { e.add(at(cyl(.75,.75,.15,M.gold,12),-8.9+i*2.54,.66,z)); e.add(at(cyl(.32,.32,4,M.gold,8),-8.9+i*2.54,-2,z)); });
+  e.position.set(0,5.6,0); reg('esp32', e, V(0,14,0));
+
+  const arms = new THREE.Group();
+  ANG.forEach(a => {
+    const c = Math.cos(a), s = Math.sin(a), len = R - 17;
+    const arm = box(len,3,5,M.plaK); arm.position.set(c*(17+len/2),.8,s*(17+len/2)); arm.rotation.y = -a; arms.add(arm);
+    const con = box(6,3.6,6.4,M.shield); con.position.set(c*16.5,.8,s*16.5); con.rotation.y = -a; arms.add(con);
+    [-1.6,1.6].forEach(o => arms.add(at(cyl(.9,.9,4,M.tin,12), c*16.5 - s*o, 1, s*16.5 + c*o)));
+    const an = new THREE.Shape(); an.absarc(0,0,5.2,0,Math.PI*2,false); const h = new THREE.Path(); h.absarc(0,0,3.6,0,Math.PI*2,true); an.holes.push(h);
+    const sl = new THREE.Mesh(new THREE.ExtrudeGeometry(an,{depth:7,bevelEnabled:true,bevelSize:.3,bevelThickness:.3,bevelSegments:2,curveSegments:32}), M.plaK);
+    sl.rotation.x = -Math.PI/2; sl.position.set(c*R,-2.7,s*R); arms.add(sl);
+  });
+  reg('arms', arms, V(0,0,0));
+  ANG.forEach((a,i) => {
+    reg('motor', at(motor(3.5,16,CW[i]?M.can:M.canK), Math.cos(a)*R, 3.2, Math.sin(a)*R), V(Math.cos(a)*9,-8,Math.sin(a)*9));
+    reg('prop', at(prop(45,2,CW[i]?M.propB:M.propA,CW[i],2.2), Math.cos(a)*R, 14.6, Math.sin(a)*R), V(0,12,0));
+  });
+  const b = battery(36,7,20,battLabel('#5b2fa8','#3e1f78','1S 3.7V','saiz diteka'));
+  b.add(at(box(5,7.8,21,M.strap),-6,0,0)); b.position.set(0,-4.4,0); reg('batt', b, V(0,-14,0));
+  finish();
+}
+
+/* ---------- camera controls (orbit + pinch) ---------- */
+const target = V(0,2,0);
+let theta = 0.62, phi = 1.02, dist = 300;
+function fit(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w,h,false); camera.aspect = w/h;
+  camera.fov = w < h ? 46 : 32; camera.updateProjectionMatrix();
+}
+function placeCam(){
+  phi = Math.min(Math.max(phi,.2),2.6); dist = Math.min(Math.max(dist,50),520);
+  camera.position.set(target.x + dist*Math.sin(phi)*Math.sin(theta), target.y + dist*Math.cos(phi), target.z + dist*Math.sin(phi)*Math.cos(theta));
+  camera.lookAt(target);
+}
+const ptrs = new Map(); let pinch0 = 0, dist0 = 0, moved = 0, vel = 0, autoRot = true;
+const el = renderer.domElement;
+el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved = 0; if (ptrs.size===2){ const [p,q] = [...ptrs.values()]; pinch0 = Math.hypot(p.x-q.x,p.y-q.y); dist0 = dist; } autoRot = false; });
+el.addEventListener('pointermove', e => {
+  if (!ptrs.has(e.pointerId)) return;
+  const prev = ptrs.get(e.pointerId); const dx = e.clientX-prev.x, dy = e.clientY-prev.y;
+  ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved += Math.abs(dx)+Math.abs(dy);
+  if (ptrs.size===1){ theta -= dx*.008; phi -= dy*.008; vel = -dx*.008; }
+  else if (ptrs.size===2){ const [p,q] = [...ptrs.values()]; const d = Math.hypot(p.x-q.x,p.y-q.y); if (pinch0 && d) dist = dist0*pinch0/d; }
+});
+el.addEventListener('pointerup', e => { const tap = ptrs.size===1 && moved < 8; ptrs.delete(e.pointerId); if (ptrs.size<2) pinch0 = 0; if (tap) pick(e.clientX,e.clientY); });
+el.addEventListener('pointercancel', e => { ptrs.delete(e.pointerId); pinch0 = 0; });
+el.addEventListener('wheel', e => { e.preventDefault(); dist *= Math.exp(e.deltaY*.0012); autoRot = false; }, {passive:false});
+
+/* ---------- picking & labels ---------- */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+let cur = null, sel = null, selPoint = null;
+const mats = m => Array.isArray(m.material) ? m.material : [m.material];
+const findGroup = o => { while (o.parent && o.parent !== cur.root) o = o.parent; return o; };
+function pick(x,y){
+  const r = el.getBoundingClientRect();
+  ndc.set(((x-r.left)/r.width)*2-1, -((y-r.top)/r.height)*2+1);
+  ray.setFromCamera(ndc, camera);
+  const hits = ray.intersectObjects(cur.root.children, true).filter(h => h.object.userData.part && findGroup(h.object).visible);
+  if (!hits.length) { select(null); return; }
+  const g = findGroup(hits[0].object);
+  select(hits[0].object.userData.part, g, g.worldToLocal(hits[0].point.clone()));
+}
+function select(k, grp, localPt){
+  if (sel && cur.parts[sel]) cur.parts[sel].meshes.forEach(m => mats(m).forEach(x => { if (x.emissive && x.userData.e0 !== undefined){ x.emissive.setHex(x.userData.e0); x.emissiveIntensity = x.userData.ei0; } }));
+  sel = k; selPoint = grp && localPt ? {grp, p:localPt} : null;
+  document.querySelectorAll('#chips button').forEach(b => b.setAttribute('aria-pressed', b.dataset.k === k));
+  if (!k) { $('card').classList.remove('on'); $('pin').style.display = 'none'; return; }
+  cur.parts[k].meshes.forEach(m => mats(m).forEach(x => { if (x.emissive){ if (x.userData.e0 === undefined){ x.userData.e0 = x.emissive.getHex(); x.userData.ei0 = x.emissiveIntensity; } x.emissive.setHex(0xff4f00); x.emissiveIntensity = .35; } }));
+  if (!selPoint){ const g = cur.parts[k].groups[0]; const c = new THREE.Box3().setFromObject(g).getCenter(V()); selPoint = {grp:g, p:g.worldToLocal(c)}; }
+  const [t,d,s] = DESIGNS[cur.key].info[k];
+  $('ct').textContent = t; $('cd').textContent = d; $('cs').textContent = s;
+  $('card').classList.add('on');
+}
+$('cx').onclick = () => select(null);
+$('chips').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; select(b.dataset.k === sel ? null : b.dataset.k); });
+
+/* ---------- design switch ---------- */
+$('seg').innerHTML = KEYS.map(k => `<button role="tab" data-d="${k}" aria-pressed="false">${DESIGNS[k].name}</button>`).join('');
+$('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.d); });
+let explodeT = 0, exploded = 0;
+function show(k){
+  if (!designs[k]) k = 'modul';
+  if (cur) { select(null); cur.root.visible = false; }
+  cur = designs[k]; cur.root.visible = true;
+  const T2 = DESIGNS[k];
+  $('ttl').textContent = T2.title; $('sub').textContent = T2.sub;
+  $('chips').innerHTML = T2.order.map(p => `<button data-k="${p}" aria-pressed="false">${T2.info[p][0].replace(/ \(.*\)/,'')}</button>`).join('');
+  document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === k));
+  dist = cur.view.dist;
+  try { if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k); } catch (err) {}
+}
+addEventListener('hashchange', () => show(location.hash.slice(1)));
+
+/* ---------- toggles ---------- */
+let spinOn = true;
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spinOn = false; $('bs').setAttribute('aria-pressed','false'); autoRot = false; }
+$('bx').onclick = () => { explodeT = explodeT ? 0 : 1; $('bx').setAttribute('aria-pressed', !!explodeT); };
+$('bs').onclick = () => { spinOn = !spinOn; $('bs').setAttribute('aria-pressed', spinOn); };
+$('br').onclick = () => { theta = .62; phi = 1.02; dist = cur.view.dist; explodeT = 0; $('bx').setAttribute('aria-pressed','false'); select(null); };
+
+function scaleBar(){
+  const a = target.clone().project(camera), b = target.clone().add(V(10,0,0).applyAxisAngle(V(0,1,0), theta)).project(camera);
+  $('sbar').style.width = Math.max(8, Math.min(160, Math.abs(a.x-b.x)/2*stage.clientWidth)).toFixed(0)+'px';
+}
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock(), tmp = V();
+function frame(){
+  const dt = Math.min(clock.getDelta(), .05);
+  if (autoRot && !ptrs.size) theta += dt*.18;
+  else if (!ptrs.size && Math.abs(vel) > 1e-4) { theta += vel; vel *= .92; }
+  exploded += (explodeT - exploded) * Math.min(1, dt*6);
+  cur.explodables.forEach(o => o.position.copy(o.userData.base).addScaledVector(o.userData.off, exploded));
+  cur.wires.visible = exploded < .15;
+  if (spinOn) cur.props.forEach(p => p.userData.spin.rotation.y += p.userData.dir*dt*26);
+  placeCam(); renderer.render(scene, camera);
+  if (sel && selPoint){
+    tmp.copy(selPoint.p); selPoint.grp.localToWorld(tmp); tmp.project(camera);
+    const pin = $('pin');
+    if (tmp.z < 1 && selPoint.grp.visible){ pin.style.display = 'block'; pin.style.transform = `translate(${(tmp.x*.5+.5)*stage.clientWidth}px, ${(-tmp.y*.5+.5)*stage.clientHeight}px)`; } else pin.style.display = 'none';
+  }
+  scaleBar();
+  requestAnimationFrame(frame);
+}
+new ResizeObserver(fit).observe(stage);
+show(location.hash.slice(1) || 'modul');
+fit(); placeCam();
+$('load').remove();
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
