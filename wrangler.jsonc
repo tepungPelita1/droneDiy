@@ -1,0 +1,13 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dronediy",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "not_found_handling": "single-page-application"
+  },
+  "routes": [
+    { "pattern": "tpgpelita.my", "custom_domain": true },
+    { "pattern": "www.tpgpelita.my", "custom_domain": true }
+  ]
+}
