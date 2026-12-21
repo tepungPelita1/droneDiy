@@ -4,49 +4,69 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blueprint: ESP32 micro drone</title>
-<meta name="claude:search" content="Interactive 3D blueprint of four DIY ESP32 micro drone designs: a modular build with a 3D-printed frame, LiteWing with the PCB as the frame, the ESP-FLY kit and the E1 kit. Exploded breakdown view with labelled parts and leader lines, like a technical illustration or assembly diagram. Switch designs, rotate and zoom, tap a part for its name and role.">
+<meta name="claude:search" content="Interactive 3D blueprint of four DIY ESP32 micro drone designs: a modular build with a 3D-printed frame, LiteWing with the PCB as the frame, the ESP-FLY kit and the E1 kit. Exploded breakdown view with labelled parts and leader lines, like a technical illustration or assembly diagram. Switch designs, rotate and zoom, tap a part for its name and role, turn on labels, and open a parts list showing where each part is sold in Malaysia. Dark blueprint with red and orange highlights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;--paper:#f5f6fa;--dot:#cfd5ea;--ink:#2b4fd6;--ink2:#1d3aa8;--mut:#6b7cc4;--fill:#ffffff;--sel:#9eacf7;--txt:#1a2140}
+:root{color-scheme:dark;--bg:#0b0b0c;--grid:#ffffff0c;--ink:#ececef;--mut:#8d8d96;--line:#2c2c31;--panel:#141416f2;--red:#ff3b1f;--org:#ff8a1f;--acc:linear-gradient(90deg,#ff3b1f,#ff8a1f)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--paper) radial-gradient(var(--dot) 1px,transparent 1.3px) 0 0/14px 14px;color:var(--txt);font:15px/1.5 Geist,system-ui,sans-serif;overflow:hidden}
-.mono,button,.lbl,.corner,h1{font-family:"JetBrains Mono",ui-monospace,monospace}
+body{margin:0;color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 45%,transparent 40%,#000a 100%),
+  repeating-linear-gradient(30deg,var(--grid) 0 1px,transparent 1px 34px),
+  repeating-linear-gradient(150deg,var(--grid) 0 1px,transparent 1px 34px),var(--bg)}
+.mono,button,.lbl,.corner,h1,th,.tag{font-family:"JetBrains Mono",ui-monospace,monospace}
 #stage{position:fixed;inset:0;touch-action:none}
 canvas{display:block;width:100%;height:100%;outline:none}
 #lines{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
 #labels{position:fixed;inset:0;pointer-events:none}
-.lbl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);background:#f5f6fae6;border:0;padding:3px 5px;min-height:0;border-radius:3px;line-height:1.2}
-.lbl:hover,.lbl[aria-pressed=true]{background:var(--ink);color:#fff}
-.lbl:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
-header{position:fixed;top:0;left:0;right:0;padding:14px 18px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none}
-.corner{font-size:12px;letter-spacing:.08em;color:var(--ink);text-transform:uppercase}
-.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
-button{font-size:12px;letter-spacing:.06em;text-transform:uppercase;min-height:36px;padding:0 10px;border-radius:3px;border:1px solid var(--ink);background:var(--paper);color:var(--ink);cursor:pointer}
-button[aria-pressed=true]{background:var(--ink);color:#fff}
-button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+body:not(.labels) #lines,body:not(.labels) #labels{display:none}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:#0b0b0ce6;border:1px solid var(--line);padding:4px 7px;min-height:0;border-radius:6px;line-height:1.2}
+.lbl:hover{border-color:var(--org);color:#fff}
+.lbl[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+header{position:fixed;top:0;left:0;right:0;padding:16px 20px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none}
+.corner{font-size:11.5px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
+button{font-size:12px;letter-spacing:.05em;text-transform:uppercase;min-height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:#141416;color:var(--ink);cursor:pointer}
+button:hover{border-color:#4a4a52}
+button[aria-pressed=true]{background:var(--acc);border-color:transparent;color:#fff}
+button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 .right{text-align:right}
 .scale{margin-top:10px;font-size:11px;white-space:nowrap}
-.scale b{display:block;height:2px;background:var(--ink);margin:4px 0 0 auto}
-footer{position:fixed;left:0;right:0;bottom:0;padding:0 18px calc(14px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;pointer-events:none}
-h1{margin:0;font-size:clamp(26px,5.4vw,52px);line-height:1;font-weight:500;color:var(--ink);letter-spacing:.01em}
+.scale b{display:block;height:2px;background:var(--org);margin:4px 0 0 auto}
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;pointer-events:none}
+h1{margin:0;font-size:clamp(26px,5.2vw,50px);line-height:1;font-weight:500;color:#fff;letter-spacing:.01em}
+h1 span{background:var(--acc);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{margin:8px 0 0;font-size:13px;color:var(--mut);max-width:36em}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto;justify-content:flex-end}
-#card{position:fixed;right:18px;top:50%;transform:translateY(-50%);width:min(320px,calc(100% - 36px));background:var(--paper);border:1px solid var(--ink);border-radius:4px;padding:12px 14px;display:none;box-shadow:6px 6px 0 #2b4fd61f}
+#card{position:fixed;right:20px;top:50%;transform:translateY(-50%);width:min(320px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--red);border-radius:12px;padding:13px 15px;display:none}
 #card.on{display:block}
-#card h2{margin:0 0 6px;font:500 13px/1.3 "JetBrains Mono",monospace;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+#card h2{margin:0 0 6px;font:500 13px/1.3 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
 #card p{margin:0;font-size:14px}
 #card small{display:block;margin-top:6px;color:var(--mut);font-size:12.5px}
-#card .x{min-height:26px;padding:0 8px;font-size:11px;flex:none}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--ink);font:13px "JetBrains Mono",monospace;letter-spacing:.08em}
-.hint{font-size:11px;color:var(--mut);margin:6px 0 0;text-align:right;letter-spacing:.04em}
+#card .x,#parts .x{min-height:28px;padding:0 9px;font-size:11px;flex:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);font:13px "JetBrains Mono",monospace;letter-spacing:.08em}
+.hint{font-size:11px;color:var(--mut);margin:6px 0 0;text-align:right}
+#parts{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#0f0f11;border-left:1px solid var(--line);padding:18px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;transform:translateX(100%);transition:transform .25s ease;z-index:5}
+#parts.on{transform:none}
+#parts h2{margin:0;font:500 13px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#parts .verdict{margin:14px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px}
+#parts .verdict b{color:var(--org)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:left;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
+td{padding:10px 8px 10px 0;border-bottom:1px solid #1e1e22;vertical-align:top}
+td a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--org);text-underline-offset:3px;display:inline-block;margin:0 10px 4px 0}
+td small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
+.tag{display:inline-block;font-size:10px;letter-spacing:.06em;padding:2px 6px;border-radius:5px;margin-top:5px;border:1px solid #3a3a40;color:#cfcfd4}
+.tag.imp{border-color:var(--red);color:#ff7a5c}
+#parts .foot{margin-top:14px;font-size:12px;color:var(--mut)}
 @media(max-width:700px){
-  .lbl{font-size:10px;padding:2px 3px}
+  .lbl{font-size:10px;padding:3px 5px}
   #tag{display:none}
-  #card{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}
+  #card{top:auto;bottom:calc(160px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}
   .ctl{justify-content:flex-start}.hint{text-align:left}
   footer{padding-left:12px;padding-right:12px}header{padding:12px 12px 0}
+  thead{display:none}tr{display:grid;grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px solid #1e1e22}td{border:0;padding:2px 0}td.buy{grid-column:1/-1}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -73,18 +93,30 @@ h1{margin:0;font-size:clamp(26px,5.4vw,52px);line-height:1;font-weight:500;color
 </div>
 <footer>
   <div>
-    <h1 id="ttl">BLUEPRINT<br>DRONE_001</h1>
+    <h1 id="ttl">BLUEPRINT<br><span>DRONE_001</span></h1>
     <p class="sub" id="sub"></p>
   </div>
   <div>
     <div class="ctl">
+      <button id="bl" aria-pressed="false">Labels</button>
+      <button id="bp" aria-pressed="false">Parts list</button>
       <button id="bx" aria-pressed="true">Exploded</button>
       <button id="bs" aria-pressed="true">Spin props</button>
       <button id="br">Reset view</button>
     </div>
-    <p class="hint">Drag to rotate, pinch or scroll to zoom, tap a label. Illustration, not an engineering drawing.</p>
+    <p class="hint">Drag to rotate, pinch or scroll to zoom, tap a part. Illustration, not an engineering drawing.</p>
   </div>
 </footer>
+
+<aside id="parts" aria-label="Parts list">
+  <h2><span id="ph">Parts list</span><button class="x" id="px" aria-label="Close parts list">Close</button></h2>
+  <div class="verdict" id="pv"></div>
+  <table>
+    <thead><tr><th>Part</th><th>Qty</th><th>Buy in Malaysia</th><th>Price</th></tr></thead>
+    <tbody id="pt"></tbody>
+  </table>
+  <p class="foot">Shops checked December 2026. Prices and stock change, so check the listing before you pay. "Search" links open a Shopee Malaysia search for the same part.</p>
+</aside>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -96,13 +128,13 @@ if (!window.THREE) { $('load').textContent = '[ 3D MODEL FAILED TO LOAD. TRY REL
 const DESIGNS = {
   modul: {
     name: 'Modular', fig: '001', title: 'DRONE_001',
-    sub: 'Modular build. About 92 mm motor to motor, roughly RM60 to RM90, no SMD soldering.',
+    sub: 'Modular build. About 92 mm motor to motor, roughly RM60 to RM90. Only the four small MOSFETs are SMD.',
     order: ['esp32','imu','mosfet','motor','prop','batt','frame','wire'],
     info: {
       frame:  ['3D-printed frame', 'The drone body, printed in PLA. The arms hold the motors and the centre plate carries the IMU, ESP32 and battery.', 'No printer? A 3D printing service can make it.'],
       esp32:  ['ESP32 Mini board', 'The brain. Reads the sensor, runs the PID control loop, sends PWM to the 4 MOSFETs and hosts Wi-Fi for your phone.', 'Talks to the IMU over SPI and drives each MOSFET from one pin.'],
-      imu:    ['IMU module (GY-91 or MPU6050)', 'Gyro and accelerometer that tell the drone how it is tilted and turning.', 'Mount it flat with the X arrow pointing to the front.'],
-      mosfet: ['MOSFET 100N03A ×4', 'A fast switch per motor. The ESP32 flicks it thousands of times a second to set the speed.', 'Add a 10 kΩ pull-down so motors stay still while booting.'],
+      imu:    ['IMU module (GY-521 MPU6050)', 'Gyro and accelerometer that tell the drone how it is tilted and turning. The original Flix list uses a GY-91.', 'Mount it flat with the X arrow pointing to the front.'],
+      mosfet: ['MOSFET AO3400 ×4', 'A fast switch per motor (the original list uses 100N03A). The ESP32 flicks it thousands of times a second to set the speed.', 'Add a 10 kΩ pull-down so motors stay still while booting.'],
       motor:  ['8520 coreless motor ×4', '3.7 V brushed motors, 8.5 × 20 mm. Two spin clockwise, two counter-clockwise.', 'Usually red/blue wires = clockwise, black/white = counter-clockwise.'],
       prop:   ['55 mm propeller ×4', 'Two types, A for clockwise and B for counter-clockwise, fitted diagonally.', 'A prop on the wrong motor flips the drone on take-off.'],
       batt:   ['1S 3.7 V LiPo battery', 'Power source, around 1000 mAh and at least 25C so it can feed 4 motors.', 'MX2.0 connector: red (+), black (−). Never reverse it.'],
@@ -142,7 +174,7 @@ const DESIGNS = {
   },
   e1: {
     name: 'E1', fig: '004', title: 'DRONE_004',
-    sub: 'E1 kit. About RM110 with battery and charger, needs SMD soldering. Many details guessed from seller photos.',
+    sub: 'E1 kit. RM133.30 on Lazada Malaysia when checked, battery not included. Needs SMD soldering. Many details guessed from seller photos.',
     order: ['esp32','fc','arms','motor','prop','batt'],
     info: {
       fc:    ['E1 flight controller', 'PCB with an MPU-6500, MOSFETs and LEDs that you solder yourself (SMD). Spare parts included.', 'Size, shape and colour are guessed; the seller shows no drawing.'],
@@ -155,6 +187,49 @@ const DESIGNS = {
   }
 };
 const KEYS = ['modul','lite','fly','e1'];
+
+/* ---------- parts list: where to buy in Malaysia ---------- */
+const SH = q => ['Search', 'https://shopee.com.my/search?keyword=' + encodeURIComponent(q)];
+const PARTS = {
+  modul: {
+    verdict: '<b>Every part is sold by Malaysian shops.</b> Two swaps from the original Flix parts list, because the originals were not found locally: GY-521 (MPU6050) for the GY-91, and AO3400 for the 100N03A MOSFET.',
+    rows: [
+      ['ESP32 D1 Mini board (ESP-WROOM-32)', '1', [['Lazada MY, 3-pack','https://www.lazada.com.my/products/d1-mini-nodemcu-esp32-esp-wroom-32-wlan-wifi-bluetooth-iot-development-board-5v-compatible-for-arduino-3pcs-i2222745661.html'], SH('d1 mini esp32')], 'Check listing', 'my'],
+      ['GY-521 MPU6050 IMU', '1', [['Cytron','https://my.cytron.io/p-gy-521-mpu6050-6dof-accelerometer-plus-gyro'], ['MyBotic','https://www.mybotic.com.my/sensor/accelerometer-gyro/gy-521-mpu-6dof-sensor']], 'Check listing', 'my', 'Swap for the GY-91, which no Malaysian shop listed. Check your firmware supports MPU6050.'],
+      ['AO3400 N-MOSFET (SOT-23)', '4', [['Lazada MY, 100 pcs','https://www.lazada.com.my/products/100pcs-ao3400a-sot-23-ao3400-sot23-n-channel-30v-57a-ta-14w-ta-smd-mosfet-transistor-surface-mount-sot-23-3l-marking-code-a09t-ao9t-i559904404.html'], SH('AO3400 mosfet')], 'Check listing', 'my', 'Logic-level, 30 V 5.7 A. Small SMD part, solder it on a breakout or perfboard. Avoid IRFZ44N: it needs about 10 V on the gate.'],
+      ['10 kΩ resistor', '4', [SH('10k resistor 1/4w')], 'Cents each', 'my', 'Pull-down on each MOSFET gate.'],
+      ['8520 coreless motor (2 CW + 2 CCW)', '4', [['Lazada MY','https://www.lazada.com.my/products/dolity-8520-coreless-motor-untuk-diy-mikro-fpv-quadcopter-rc-untuk-pembaikan-i1391720270.html'], SH('8520 coreless motor')], 'Check listing', 'my'],
+      ['Propeller set, A + B', '4', [['Cytron 820 motor pair with blades','https://my.cytron.io/p-820-coreless-motor-pair-with-blade'], SH('coreless motor propeller 55mm')], 'Check listing', 'my', 'Cytron pairs come with props, and the 8 × 20 mm motor is a close match for the 8520.'],
+      ['1S 3.7 V LiPo, 20C or higher', '1', [['Lazada MY, 500 mAh 20C','https://www.lazada.com.my/products/rc-lipo-battery-shida-500mah-20c-1s-37v-i2594889122.html'], SH('1s lipo 25c 3.7v drone')], 'Check listing', 'my', 'Skip 1C "general" LiPo packs: they cannot feed four motors.'],
+      ['1S LiPo USB charger', '1', [['Cytron','https://my.cytron.io/p-1s-3.7v-lipo-battery-usb-charger']], 'Check listing', 'my', 'JST 2-pin plug, match it to your battery.'],
+      ['26 AWG silicone wire', '1 set', [['Lazada MY, 5 m','https://www.lazada.com.my/products/5metre-26-awg-flexible-silicone-wire-rc-cable-26awg-30008ts-od-15mm-tinned-copper-wire-with-10-colors-to-select-i1177536286.html']], 'Check listing', 'my'],
+      ['3D-printed frame (PLA)', '1', [['Smith3D','https://www.smith3d.com/'], ['MAMTEC','https://mamtec.marii.my/']], 'Smith3D lists RM0.65/g, RM20 min', 'my', 'Upload the frame STL from the Flix repo for a quote.']
+    ]
+  },
+  lite: {
+    verdict: '<b>The LiteWing kit is not sold by Malaysian shops.</b> It has to be imported from Indian sellers. The battery is the only part you buy locally.',
+    rows: [
+      ['LiteWing kit (PCB, motors, props, guards)', '1', [['Robocraze (India)','https://robocraze.com/collections/litewing'], ['Quartz Components (India)','https://quartzcomponents.com/products/litewing-esp32-programmable-open-source-drone-diy-kit-without-battery']], 'Check listing', 'imp', 'Check international shipping before ordering.'],
+      ['1S battery', '1', [SH('1s lipo 3.7v drone battery')], 'Check listing', 'my', 'The kit ships without one. Match the size and connector to the kit guide.']
+    ]
+  },
+  fly: {
+    verdict: '<b>The ESP-FLY kit is not sold by Malaysian shops.</b> Order it from Seeed Studio. Spare parts can be bought locally.',
+    rows: [
+      ['ESP-FLY DIY kit', '1', [['Seeed Studio','https://www.seeedstudio.com/ESP-FLY-co-create-p-6744.html']], 'USD 59.99 + shipping', 'imp'],
+      ['Spare XIAO ESP32-S3', '1', [['DigiKey Malaysia','https://www.digikey.my/en/products/result?keywords=XIAO%20ESP32S3']], 'About RM33', 'my'],
+      ['Spare 1S 250 mAh LiPo', '1', [SH('1s 250mah lipo jst ph')], 'Check listing', 'my', 'JST-PH 2-pin connector.']
+    ]
+  },
+  e1: {
+    verdict: '<b>The E1 kit is sold on Lazada Malaysia.</b> The listing found ships without a battery, so buy one locally too.',
+    rows: [
+      ['E1 ESP32 DIY drone kit', '1', [['Lazada MY','https://www.lazada.com.my/products/e1-open-source-esp32-diy-mini-drone-kit-diy-self-assemble-quadcopter-multirotor-kit-pack-programmable-for-stem-hobby-projects-i15014604733.html']], 'RM133.30 when checked', 'my'],
+      ['1S 3.7 V LiPo, 20C or higher', '1', [['Lazada MY, 500 mAh 20C','https://www.lazada.com.my/products/rc-lipo-battery-shida-500mah-20c-1s-37v-i2594889122.html'], SH('1s lipo 3.7v drone battery')], 'Check listing', 'my', 'Check the connector matches the E1 board.'],
+      ['1S LiPo USB charger', '1', [['Cytron','https://my.cytron.io/p-1s-3.7v-lipo-battery-usb-charger']], 'Check listing', 'my']
+    ]
+  }
+};
 
 /* ---------- renderer & scene ---------- */
 const stage = $('stage');
@@ -531,7 +606,7 @@ begin('e1'); D.view = {dist:250};
 }
 
 /* ---------- blueprint look: white fills + blue edges ---------- */
-const INK = 0x2b4fd6, FILL = 0xffffff, PROPFILL = 0xe7ecff, SEL = 0x9eacf7, GUIDE = 0x8496e0;
+const INK = 0xd9d9de, FILL = 0x141417, PROPFILL = 0x1c1c21, SEL = 0x3a0f06, SEL_LINE = 0xff4a22, HOVER_LINE = 0xff9a3c, GUIDE = 0xff7a1a;
 const EXP = 1.8; // exploded distance multiplier
 const KEEP_FACES = 28; // degrees: edges sharper than this are drawn
 Object.values(designs).forEach(d => {
@@ -539,8 +614,8 @@ Object.values(designs).forEach(d => {
   Object.entries(d.parts).forEach(([k, P]) => {
     const fill = new THREE.MeshBasicMaterial({color: k === 'prop' ? PROPFILL : FILL, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
     const line = new THREE.LineBasicMaterial({color: INK});
-    const solid = new THREE.MeshBasicMaterial({color: INK});
-    d.style[k] = {fill, line, solid, base: fill.color.getHex()};
+    const solid = new THREE.MeshBasicMaterial({color: 0x8d8d96});
+    d.style[k] = {fill, line, solid, base: fill.color.getHex(), lineBase: INK};
     P.meshes.forEach(m => {
       if (m.geometry.type === 'TubeGeometry') { m.material = solid; return; }
       m.material = fill;
@@ -602,12 +677,17 @@ function pick(x,y){
   const hits = ray.intersectObjects(cur.root.children, true).filter(h => h.object.isMesh && h.object.userData.part && h.object.visible && (h.object.userData.part !== 'wire' || cur.wires.visible));
   select(hits.length ? hits[0].object.userData.part : null);
 }
+function paint(k, m){ // 0 normal, 1 hover, 2 selected
+  const s = cur.style[k]; if (!s) return;
+  s.fill.color.setHex(m === 2 ? SEL : s.base);
+  s.line.color.setHex(m === 2 ? SEL_LINE : m === 1 ? HOVER_LINE : s.lineBase);
+}
 function select(k){
-  if (sel && cur.style[sel]) { const s = cur.style[sel]; s.fill.color.setHex(s.base); }
+  if (sel && cur.style[sel]) paint(sel, 0);
   sel = k;
   labelEls.forEach((b, key) => b.setAttribute('aria-pressed', key === k));
   if (!k) { $('card').classList.remove('on'); return; }
-  cur.style[k].fill.color.setHex(SEL);
+  paint(k, 2);
   const [t,d,s] = DESIGNS[cur.key].info[k];
   $('ct').textContent = t; $('cd').textContent = d; $('cs').textContent = s;
   $('card').classList.add('on');
@@ -624,8 +704,8 @@ function buildLabels(){
     b.className = 'lbl'; b.textContent = DESIGNS[cur.key].info[k][0].replace(/ \(.*\)/,'');
     b.setAttribute('aria-pressed','false');
     b.onclick = () => select(sel === k ? null : k);
-    b.onpointerenter = () => { if (sel !== k) cur.style[k].fill.color.setHex(0xd3dafc); };
-    b.onpointerleave = () => { if (sel !== k) cur.style[k].fill.color.setHex(cur.style[k].base); };
+    b.onpointerenter = () => { if (sel !== k) paint(k, 1); };
+    b.onpointerleave = () => { if (sel !== k) paint(k, 0); };
     labelBox.appendChild(b); labelEls.set(k, b);
   });
 }
@@ -664,7 +744,7 @@ function layoutLabels(){
       paths += `<path d="M${sx} ${i.y}H${kx}L${i.ax} ${i.ay}"/><circle cx="${i.ax}" cy="${i.ay}" r="2.4"/>`;
     });
   });
-  svg.innerHTML = `<g fill="none" stroke="#2b4fd6" stroke-width="1">${paths}</g>`.replace(/<circle /g, '<circle fill="#2b4fd6" ');
+  svg.innerHTML = `<g fill="none" stroke="#ffffff59" stroke-width="1">${paths}</g>`.replace(/<circle /g, '<circle fill="#ff8a1f" stroke="none" ');
 }
 
 /* ---------- design switch ---------- */
@@ -677,7 +757,8 @@ function show(k){
   if (cur) { select(null); cur.root.visible = false; }
   cur = designs[k]; cur.root.visible = true;
   const T2 = DESIGNS[k];
-  $('ttl').innerHTML = `BLUEPRINT<br>${T2.title}`; $('sub').textContent = T2.sub;
+  $('ttl').innerHTML = `BLUEPRINT<br><span>${T2.title}</span>`;
+  renderParts(k); $('sub').textContent = T2.sub;
   $('fig').textContent = `[ FIG.${T2.fig} ]`;
   $('tag').textContent = `[ ${T2.name} / ESP32 ]`;
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === k));
@@ -690,6 +771,23 @@ addEventListener('hashchange', () => show(location.hash.slice(1)));
 /* ---------- toggles ---------- */
 let spinOn = true;
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spinOn = false; $('bs').setAttribute('aria-pressed','false'); autoRot = false; }
+let labelsOn = false;
+$('bl').onclick = () => { labelsOn = !labelsOn; document.body.classList.toggle('labels', labelsOn); $('bl').setAttribute('aria-pressed', labelsOn); };
+const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function renderParts(k){
+  const P = PARTS[k];
+  $('ph').textContent = `Parts list / ${DESIGNS[k].name}`;
+  $('pv').innerHTML = P.verdict;
+  $('pt').innerHTML = P.rows.map(([name, qty, links, price, st, note]) => `<tr>
+    <td>${esc(name)}<br><span class="tag ${st === 'imp' ? 'imp' : ''}">${st === 'imp' ? 'IMPORT' : 'SOLD IN MY'}</span>${note ? `<small>${esc(note)}</small>` : ''}</td>
+    <td>${esc(qty)}</td>
+    <td class="buy">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</td>
+    <td>${esc(price)}</td></tr>`).join('');
+}
+const setParts = on => { $('parts').classList.toggle('on', on); $('bp').setAttribute('aria-pressed', on); if (on) select(null); };
+$('bp').onclick = () => setParts(!$('parts').classList.contains('on'));
+$('px').onclick = () => setParts(false);
+addEventListener('keydown', e => { if (e.key === 'Escape') setParts(false); });
 $('bx').onclick = () => { explodeT = explodeT ? 0 : 1; $('bx').setAttribute('aria-pressed', !!explodeT); dist = viewDist(); };
 $('bs').onclick = () => { spinOn = !spinOn; $('bs').setAttribute('aria-pressed', spinOn); };
 $('br').onclick = () => { theta = .62; phi = 1.12; explodeT = 1; $('bx').setAttribute('aria-pressed','true'); dist = viewDist(); select(null); };
@@ -717,7 +815,7 @@ function frame(){
   });
   if (spinOn) cur.props.forEach(p => p.userData.spin.rotation.y += p.userData.dir*dt*26);
   placeCam(); renderer.render(scene, camera);
-  layoutLabels(); scaleBar();
+  if (labelsOn) layoutLabels(); scaleBar();
   requestAnimationFrame(frame);
 }
 new ResizeObserver(fit).observe(stage);
