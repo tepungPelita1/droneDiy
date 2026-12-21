@@ -7,8 +7,6 @@
     "not_found_handling": "single-page-application"
   },
   "routes": [
-    { "pattern": "tpgpelita.my", "custom_domain": true },
-    { "pattern": "www.tpgpelita.my", "custom_domain": true },
     { "pattern": "drone.tpgpelita.my", "custom_domain": true }
   ]
 }

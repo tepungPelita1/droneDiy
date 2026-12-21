@@ -33,7 +33,7 @@ Semua kredit design asal milik pembuat projek masing-masing. Model 3D di sini cu
 
 ## Deploy ke Cloudflare Workers
 
-Laman ni dihoskan sebagai Worker static assets (`wrangler.jsonc`) di `tpgpelita.my` dan `www.tpgpelita.my`.
+Laman ni dihoskan sebagai Worker static assets (`wrangler.jsonc`) di `drone.tpgpelita.my`.
 
 1. Tambah `tpgpelita.my` sebagai site di Cloudflare (pelan Free), kemudian tukar nameserver di Exabytes kepada dua nameserver yang Cloudflare beri:
    - `brianna.ns.cloudflare.com`

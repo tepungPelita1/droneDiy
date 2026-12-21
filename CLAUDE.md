@@ -9,7 +9,7 @@ Laman static model 3D drone DIY (`public/index.html`, three.js dari cdnjs). Tiad
 ## Hosting
 
 - Cloudflare Worker bernama `dronediy` (static assets sahaja, config dalam `wrangler.jsonc`).
-- Domain: `drone.tpgpelita.my`, `tpgpelita.my` dan `www.tpgpelita.my` (custom domain Worker, SSL automatik).
+- Domain: `drone.tpgpelita.my` sahaja (custom domain Worker, SSL automatik). `tpgpelita.my` dan `www` dikosongkan untuk kegunaan lain.
 - Domain didaftar di **Exabytes**. Nameserver dah ditukar ke Cloudflare:
   `brianna.ns.cloudflare.com` dan `howard.ns.cloudflare.com`. DNS diurus di Cloudflare, bukan Exabytes.
 
@@ -17,7 +17,7 @@ Laman static model 3D drone DIY (`public/index.html`, three.js dari cdnjs). Tiad
 
 Guna **Cloudflare Workers Builds**, disambung terus ke repo GitHub `tepungPelita1/droneDiy`.
 
-- **Setiap push ke `main` akan auto deploy** ke `tpgpelita.my`. Branch lain tak deploy.
+- **Setiap push ke `main` akan auto deploy** ke `drone.tpgpelita.my`. Branch lain tak deploy.
 - Build command: kosong (tiada build).
 - Deploy command: `npx wrangler deploy` (baca `wrangler.jsonc`).
 - Root directory: `/`.
