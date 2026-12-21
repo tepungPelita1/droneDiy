@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Blueprint: ESP32 micro drone</title>
-<meta name="claude:search" content="Interactive 3D blueprint of four DIY ESP32 micro drone designs: a modular build with a 3D-printed frame, LiteWing with the PCB as the frame, the ESP-FLY kit and the E1 kit. Exploded breakdown view with labelled parts and leader lines, like a technical illustration or assembly diagram. Switch designs, rotate and zoom, tap a part for its name and role, turn on labels, and open a parts list showing where each part is sold in Malaysia. Dark blueprint with red and orange highlights.">
+<meta name="claude:search" content="Interactive 3D blueprint of four DIY ESP32 micro drone designs: a modular build with a 3D-printed frame, LiteWing with the PCB as the frame, the ESP-FLY kit and the E1 kit. Exploded breakdown view with labelled parts and leader lines, like a technical illustration or assembly diagram. Switch designs, rotate and zoom, tap a part for its name and role, turn on labels, open a parts list showing where each part is sold in Malaysia, and run a wind simulation where the drone tilts into the wind, drifts or gets blown away. Dark blueprint with red and blue highlights.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--grid:#ffffff0c;--ink:#ececef;--mut:#8d8d96;--line:#2c2c31;--panel:#141416f2;--red:#ff3b1f;--org:#ff8a1f;--acc:linear-gradient(90deg,#ff3b1f,#ff8a1f)}
+:root{color-scheme:dark;--bg:#0b0b0c;--grid:#ffffff0c;--ink:#ececef;--mut:#8d8d96;--line:#2c2c31;--panel:#141416f2;--red:#ff3b30;--blue:#2f6bff;--org:#5a8dff;--acc:linear-gradient(90deg,#ff3b30,#2f6bff)}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow:hidden;
@@ -33,7 +33,7 @@ button[aria-pressed=true]{background:var(--acc);border-color:transparent;color:#
 button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 .right{text-align:right}
 .scale{margin-top:10px;font-size:11px;white-space:nowrap}
-.scale b{display:block;height:2px;background:var(--org);margin:4px 0 0 auto}
+.scale b{display:block;height:2px;background:var(--acc);margin:4px 0 0 auto}
 footer{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;pointer-events:none}
 h1{margin:0;font-size:clamp(26px,5.2vw,50px);line-height:1;font-weight:500;color:#fff;letter-spacing:.01em}
 h1 span{background:var(--acc);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -51,16 +51,32 @@ h1 span{background:var(--acc);-webkit-background-clip:text;background-clip:text;
 #parts.on{transform:none}
 #parts h2{margin:0;font:500 13px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #parts .verdict{margin:14px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px}
-#parts .verdict b{color:var(--org)}
+#parts .verdict b{color:#ff6a5c}
 table{width:100%;border-collapse:collapse;font-size:13.5px}
 th{text-align:left;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
 td{padding:10px 8px 10px 0;border-bottom:1px solid #1e1e22;vertical-align:top}
 td a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--org);text-underline-offset:3px;display:inline-block;margin:0 10px 4px 0}
 td small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
-.tag{display:inline-block;font-size:10px;letter-spacing:.06em;padding:2px 6px;border-radius:5px;margin-top:5px;border:1px solid #3a3a40;color:#cfcfd4}
+.tag{display:inline-block;font-size:10px;letter-spacing:.06em;padding:2px 6px;border-radius:5px;margin-top:5px;border:1px solid var(--blue);color:#8fb0ff}
 .tag.imp{border-color:var(--red);color:#ff7a5c}
 #parts .foot{margin-top:14px;font-size:12px;color:var(--mut)}
+#wind{position:fixed;left:20px;top:50%;transform:translateY(-50%);width:min(290px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--blue);border-radius:12px;padding:13px 15px;display:none;z-index:3}
+#wind.on{display:block}
+#wind h2{margin:0 0 10px;font:500 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
+#wind label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:8px}
+#wind label b{color:#fff;font:500 12.5px "JetBrains Mono",monospace}
+input[type=range]{width:100%;accent-color:var(--blue);height:28px;margin:2px 0}
+#wind .row{display:flex;gap:6px;margin-top:8px}
+#wind .row button{flex:1;min-height:32px}
+#wind dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:13px}
+#wind dt{color:var(--mut)}#wind dd{margin:0;text-align:right;font:500 13px "JetBrains Mono",monospace}
+#ws{padding:6px 9px;border-radius:8px;margin-top:10px;font:500 12px "JetBrains Mono",monospace;letter-spacing:.05em;text-transform:uppercase;text-align:center;border:1px solid var(--line)}
+#ws.ok{border-color:var(--blue);color:#8fb0ff}#ws.warn{border-color:#ff8a3d;color:#ffad7a}#ws.bad{background:var(--red);border-color:var(--red);color:#fff}
+#wind small{display:block;margin-top:8px;color:var(--mut);font-size:11.5px;line-height:1.4}
 @media(max-width:700px){
+  #wind{top:auto;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));padding:10px 12px}
+  body.wind footer h1,body.wind .sub{display:none}
+  #wind dl{margin-top:8px}#wind small{display:none}
   .lbl{font-size:10px;padding:3px 5px}
   #tag{display:none}
   #card{top:auto;bottom:calc(160px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}
@@ -91,6 +107,17 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
   <p id="cd"></p>
   <small id="cs"></small>
 </div>
+<section id="wind" aria-label="Wind simulation">
+  <h2><span>Wind simulation</span><button class="x" id="wx" aria-label="Close wind simulation" style="min-height:28px;padding:0 9px;font-size:11px">Close</button></h2>
+  <label for="wv">Wind speed <b id="wvo">4 m/s</b></label>
+  <input type="range" id="wv" min="0" max="15" step="0.5" value="4">
+  <label for="wd">Coming from <b id="wdo">0° (left)</b></label>
+  <input type="range" id="wd" min="0" max="345" step="15" value="0">
+  <div class="row"><button id="wg" aria-pressed="true">Gusts</button><button id="wr">Reset drone</button></div>
+  <dl><dt>Tilt into wind</dt><dd id="wt">0°</dd><dt>Drift from spot</dt><dd id="wf">0 cm</dd><dt>Max hold (est.)</dt><dd id="wm">-</dd></dl>
+  <div id="ws" class="ok">Holding position</div>
+  <small id="wa"></small>
+</section>
 <footer>
   <div>
     <h1 id="ttl">BLUEPRINT<br><span>DRONE_001</span></h1>
@@ -100,6 +127,7 @@ td small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
     <div class="ctl">
       <button id="bl" aria-pressed="false">Labels</button>
       <button id="bp" aria-pressed="false">Parts list</button>
+      <button id="bw" aria-pressed="false">Wind</button>
       <button id="bx" aria-pressed="true">Exploded</button>
       <button id="bs" aria-pressed="true">Spin props</button>
       <button id="br">Reset view</button>
@@ -127,7 +155,7 @@ if (!window.THREE) { $('load').textContent = '[ 3D MODEL FAILED TO LOAD. TRY REL
 /* ---------- designs: text ---------- */
 const DESIGNS = {
   modul: {
-    name: 'Modular', fig: '001', title: 'DRONE_001',
+    name: 'Modular', fig: '001', mass: 55, area: 70, title: 'DRONE_001',
     sub: 'Modular build. About 92 mm motor to motor, roughly RM60 to RM90. Only the four small MOSFETs are SMD.',
     order: ['esp32','imu','mosfet','motor','prop','batt','frame','wire'],
     info: {
@@ -142,7 +170,7 @@ const DESIGNS = {
     }
   },
   lite: {
-    name: 'LiteWing', fig: '002', title: 'DRONE_002',
+    name: 'LiteWing', fig: '002', mass: 45, area: 60, title: 'DRONE_002',
     sub: 'LiteWing, the PCB is the frame. Parts around RM50 but needs SMD soldering. PCB size and colour estimated from photos.',
     order: ['pcbframe','esp32','chips','mosfet','motor','prop','guard','batt'],
     info: {
@@ -157,7 +185,7 @@ const DESIGNS = {
     }
   },
   fly: {
-    name: 'ESP-FLY', fig: '003', title: 'DRONE_003',
+    name: 'ESP-FLY', fig: '003', mass: 25, area: 35, title: 'DRONE_003',
     sub: 'Seeed ESP-FLY kit. 67 × 67 × 31 mm, 25 g with battery, about RM250. IMU and driver board come assembled.',
     order: ['xiao','fc','cover','frame','motor','prop','batt','legs','wire'],
     info: {
@@ -173,7 +201,7 @@ const DESIGNS = {
     }
   },
   e1: {
-    name: 'E1', fig: '004', title: 'DRONE_004',
+    name: 'E1', fig: '004', mass: 40, area: 55, title: 'DRONE_004',
     sub: 'E1 kit. RM133.30 on Lazada Malaysia when checked, battery not included. Needs SMD soldering. Many details guessed from seller photos.',
     order: ['esp32','fc','arms','motor','prop','batt'],
     info: {
@@ -606,7 +634,7 @@ begin('e1'); D.view = {dist:250};
 }
 
 /* ---------- blueprint look: white fills + blue edges ---------- */
-const INK = 0xd9d9de, FILL = 0x141417, PROPFILL = 0x1c1c21, SEL = 0x3a0f06, SEL_LINE = 0xff4a22, HOVER_LINE = 0xff9a3c, GUIDE = 0xff7a1a;
+const INK = 0xd9d9de, FILL = 0x141417, PROPFILL = 0x1c1c21, SEL = 0x3a0f06, SEL_LINE = 0xff3b30, HOVER_LINE = 0x5a8dff, GUIDE = 0x3d7bff;
 const EXP = 1.8; // exploded distance multiplier
 const KEEP_FACES = 28; // degrees: edges sharper than this are drawn
 Object.values(designs).forEach(d => {
@@ -744,7 +772,7 @@ function layoutLabels(){
       paths += `<path d="M${sx} ${i.y}H${kx}L${i.ax} ${i.ay}"/><circle cx="${i.ax}" cy="${i.ay}" r="2.4"/>`;
     });
   });
-  svg.innerHTML = `<g fill="none" stroke="#ffffff59" stroke-width="1">${paths}</g>`.replace(/<circle /g, '<circle fill="#ff8a1f" stroke="none" ');
+  svg.innerHTML = `<g fill="none" stroke="#ffffff59" stroke-width="1">${paths}</g>`.replace(/<circle /g, '<circle fill="#2f6bff" stroke="none" ');
 }
 
 /* ---------- design switch ---------- */
@@ -755,7 +783,9 @@ const viewDist = () => cur.view.dist * (explodeT ? 1.35 : 1);
 function show(k){
   if (!designs[k]) k = 'modul';
   if (cur) { select(null); cur.root.visible = false; }
+  if (cur) { cur.root.position.set(0,0,0); cur.root.quaternion.identity(); }
   cur = designs[k]; cur.root.visible = true;
+  if (W.on) { resetDrone(); windReadout(); }
   const T2 = DESIGNS[k];
   $('ttl').innerHTML = `BLUEPRINT<br><span>${T2.title}</span>`;
   renderParts(k); $('sub').textContent = T2.sub;
@@ -788,13 +818,90 @@ const setParts = on => { $('parts').classList.toggle('on', on); $('bp').setAttri
 $('bp').onclick = () => setParts(!$('parts').classList.contains('on'));
 $('px').onclick = () => setParts(false);
 addEventListener('keydown', e => { if (e.key === 'Escape') setParts(false); });
-$('bx').onclick = () => { explodeT = explodeT ? 0 : 1; $('bx').setAttribute('aria-pressed', !!explodeT); dist = viewDist(); };
+$('bx').onclick = () => { if (W.on) setWind(false); explodeT = explodeT ? 0 : 1; $('bx').setAttribute('aria-pressed', !!explodeT); dist = viewDist(); };
 $('bs').onclick = () => { spinOn = !spinOn; $('bs').setAttribute('aria-pressed', spinOn); };
-$('br').onclick = () => { theta = .62; phi = 1.12; explodeT = 1; $('bx').setAttribute('aria-pressed','true'); dist = viewDist(); select(null); };
+$('br').onclick = () => { setWind(false); theta = .62; phi = 1.12; explodeT = 1; $('bx').setAttribute('aria-pressed','true'); dist = viewDist(); select(null); };
 
 function scaleBar(){
   const a = target.clone().project(camera), b = target.clone().add(V(10,0,0).applyAxisAngle(V(0,1,0), theta)).project(camera);
   $('sbar').style.width = Math.max(8, Math.min(160, Math.abs(a.x-b.x)/2*stage.clientWidth)).toFixed(0)+'px';
+}
+
+/* ---------- wind simulation ----------
+   Rough model: drag F = 0.5·rho·Cd·A·v², the drone tilts so thrust cancels it
+   (tan θ = F / m·g), a PD position hold adds a little extra tilt, and the
+   controller caps the tilt. Mass and drag area per design are estimates. */
+const RHO = 1.225, CD = 1.1, G = 9.81, TILT_MAX = 32 * Math.PI/180;
+const W = {on:false, speed:4, from:0, gusts:true, t:0, x:0, v:0, tilt:0, lost:false};
+const wv = $('wv'), wd = $('wd');
+const windDir = () => { const a = .62 + W.from*Math.PI/180; return V(Math.cos(a), 0, -Math.sin(a)); }; // direction the air moves; 0° = from the left of the start view
+const SIDE = ['left','front','right','back'];
+const drag = (v, d) => 0.5*RHO*CD*(d.area/1e4)*v*Math.abs(v);
+const maxHold = d => Math.sqrt(d.mass/1000*G*Math.tan(TILT_MAX) / (0.5*RHO*CD*d.area/1e4));
+function windReadout(){
+  $('wvo').textContent = `${W.speed} m/s (${Math.round(W.speed*3.6)} km/h)`;
+  $('wdo').textContent = `${W.from}° (${SIDE[Math.round(W.from/90)%4]})`;
+  const d = DESIGNS[cur.key];
+  $('wm').textContent = `${maxHold(d).toFixed(1)} m/s`;
+  $('wa').textContent = `Rough estimate: ${d.mass} g, ${d.area} cm² drag area, Cd ${CD}, tilt capped at 32°. Real drones also lose thrust and battery in wind.`;
+}
+function resetDrone(){ W.x = 0; W.v = 0; W.tilt = 0; W.lost = false; }
+wv.oninput = () => { W.speed = +wv.value; windReadout(); };
+wd.oninput = () => { W.from = +wd.value; resetDrone(); windReadout(); };
+$('wg').onclick = () => { W.gusts = !W.gusts; $('wg').setAttribute('aria-pressed', W.gusts); };
+$('wr').onclick = resetDrone;
+function setWind(on){
+  W.on = on; $('wind').classList.toggle('on', on); document.body.classList.toggle('wind', on); $('bw').setAttribute('aria-pressed', on);
+  if (on){ autoRot = false; theta = .62; phi = 1.12; explodeT = 0; $('bx').setAttribute('aria-pressed','false'); dist = cur.view.dist * 1.35; resetDrone(); windReadout(); }
+  streaks.visible = on;
+}
+$('bw').onclick = () => setWind(!W.on);
+$('wx').onclick = () => setWind(false);
+
+// air streaks
+const NS = 260, BOX = 170;
+const sGeo = new THREE.BufferGeometry();
+sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS*6), 3));
+const sPts = Array.from({length:NS}, () => V((Math.random()*2-1)*BOX, Math.random()*130-55, (Math.random()*2-1)*BOX));
+const streaks = new THREE.LineSegments(sGeo, new THREE.LineBasicMaterial({color:0x3d7bff, transparent:true, opacity:.55}));
+streaks.frustumCulled = false; streaks.visible = false; scene.add(streaks);
+const qTilt = new THREE.Quaternion(), qNone = new THREE.Quaternion(), UP = V(0,1,0), axis = V();
+function windStep(dt){
+  const d = DESIGNS[cur.key], m = d.mass/1000, dir = windDir();
+  W.t += dt;
+  const gust = W.gusts ? 1 + .28*Math.sin(W.t*1.3) + .17*Math.sin(W.t*3.7+1.1) + .09*Math.sin(W.t*7.9+2.3) : 1;
+  const wind = W.speed * Math.max(0, gust);
+  // drift along the wind axis: drag on relative air speed vs tilt from the controller
+  const want = Math.atan(drag(wind, d)/(m*G)) + .9*W.x + .5*W.v;
+  const cmd = Math.max(-TILT_MAX, Math.min(TILT_MAX, want));
+  W.tilt += (cmd - W.tilt) * Math.min(1, dt/.25);
+  const acc = (drag(wind - W.v, d) - m*G*Math.tan(W.tilt)) / m;
+  W.v += acc*dt; W.x += W.v*dt;
+  if (W.x > 1.5) W.lost = true;
+  if (W.lost && W.x > 6) resetDrone();
+  // move and tilt the model (1 m of drift = 80 mm on screen, capped)
+  const shown = Math.min(Math.min(W.x, 1.6) * 80, cur.view.dist * .25);
+  cur.root.position.copy(dir).multiplyScalar(shown);
+  axis.crossVectors(UP, dir.clone().negate()).normalize();
+  qTilt.setFromAxisAngle(axis, W.tilt);
+  cur.root.quaternion.slerp(qTilt, Math.min(1, dt*8));
+  // streaks
+  const p = sGeo.attributes.position, sp = wind*28, len = 6 + wind*2.6;
+  sPts.forEach((q,i) => {
+    q.addScaledVector(dir, sp*dt);
+    if (q.dot(dir) > BOX){ q.addScaledVector(dir, -2*BOX); }
+    p.setXYZ(i*2, q.x, q.y, q.z); p.setXYZ(i*2+1, q.x - dir.x*len, q.y, q.z - dir.z*len);
+  });
+  p.needsUpdate = true;
+  streaks.material.opacity = Math.min(.7, .15 + wind/14);
+  // readout
+  $('wt').textContent = `${(W.tilt*180/Math.PI).toFixed(0)}°`;
+  $('wf').textContent = W.x > 2 ? '> 2 m' : `${Math.round(Math.abs(W.x)*100)} cm`;
+  const st = $('ws');
+  if (W.lost){ st.className = 'bad'; st.textContent = 'Blown away'; }
+  else if (Math.abs(cmd) >= TILT_MAX*.98 || W.x > .4){ st.className = 'warn'; st.textContent = 'Struggling, drifting'; }
+  else { st.className = 'ok'; st.textContent = 'Holding position'; }
+  return 1/Math.cos(W.tilt); // extra thrust factor for prop speed
 }
 
 /* ---------- loop ---------- */
@@ -813,7 +920,10 @@ function frame(){
     p.setXYZ(1, o.position.x + c.x, o.position.y + c.y, o.position.z + c.z);
     p.needsUpdate = true; l.computeLineDistances();
   });
-  if (spinOn) cur.props.forEach(p => p.userData.spin.rotation.y += p.userData.dir*dt*26);
+  let thrust = 1;
+  if (W.on) thrust = windStep(dt);
+  else if (cur.root.position.lengthSq() > .01 || cur.root.quaternion.w < .9999){ cur.root.position.multiplyScalar(1 - Math.min(1, dt*4)); cur.root.quaternion.slerp(qNone, Math.min(1, dt*4)); }
+  if (spinOn) cur.props.forEach(p => p.userData.spin.rotation.y += p.userData.dir*dt*26*thrust);
   placeCam(); renderer.render(scene, camera);
   if (labelsOn) layoutLabels(); scaleBar();
   requestAnimationFrame(frame);
