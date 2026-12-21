@@ -39,8 +39,6 @@ Laman ni dihoskan sebagai Worker static assets (`wrangler.jsonc`) di `tpgpelita.
    - `brianna.ns.cloudflare.com`
    - `howard.ns.cloudflare.com`
 2. Tunggu status zone jadi **Active** di Cloudflare.
-3. Deploy, sama ada:
-   - Cloudflare dashboard → Workers & Pages → Create → Import a repository → pilih repo ni (auto deploy setiap push ke `main`), atau
-   - dari komputer: `npx wrangler login` lepas tu `npx wrangler deploy`.
+3. Auto deploy guna Cloudflare Workers Builds (dah disambung): setiap push ke `main` akan deploy sendiri. Butiran CI/CD ada dalam `CLAUDE.md`.
 
 Custom domain dalam `wrangler.jsonc` akan cipta rekod DNS dan sijil SSL secara automatik.
