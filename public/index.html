@@ -29,6 +29,7 @@ header{position:fixed;top:0;left:0;right:0;padding:16px 20px 0;display:flex;just
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
 button{font-size:12px;letter-spacing:.05em;text-transform:uppercase;min-height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:#141416;color:var(--ink);cursor:pointer}
 button:hover{border-color:#4a4a52}
+button.ico{width:38px;padding:0;display:inline-grid;place-items:center}
 button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
 .tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
 button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
@@ -130,8 +131,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:28px;margin:2px 0}
       <button id="bp" aria-pressed="false">Parts list</button>
       <button id="bw" aria-pressed="false">Wind</button>
       <button id="bx" aria-pressed="true">Exploded</button>
-      <button id="bs" aria-pressed="true">Spin props</button>
-      <button id="br">Reset view</button>
+      <button id="br" class="ico" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
     </div>
     <p class="hint">Drag to rotate, pinch or scroll to zoom, tap a part. Illustration, not an engineering drawing.</p>
   </div>
@@ -636,15 +636,26 @@ begin('e1'); D.view = {dist:250};
 
 /* ---------- blueprint look: white fills + blue edges ---------- */
 const INK = 0xd9d9de, FILL = 0x141417, PROPFILL = 0x1c1c21, SEL = 0x3a0f06, SEL_LINE = 0xff3b30, HOVER_LINE = 0x5a8dff, GUIDE = 0x3d7bff;
+// a touch of colour per design: only the parts that stand out on the real build
+const TINT = {
+  modul: {frame:0xff7a1a, imu:0x2dd4bf, batt:0xf5c542},
+  lite:  {pcbframe:0xf5c542, guard:0x2dd4bf, batt:0xa78bfa},
+  fly:   {fc:0x34d399, cover:0xf472b6, batt:0xff7a1a},
+  e1:    {fc:0x34d399, arms:0xf5c542, batt:0xa78bfa}
+};
+const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 const EXP = 1.8; // exploded distance multiplier
 const KEEP_FACES = 28; // degrees: edges sharper than this are drawn
 Object.values(designs).forEach(d => {
   d.style = {};
   Object.entries(d.parts).forEach(([k, P]) => {
-    const fill = new THREE.MeshBasicMaterial({color: k === 'prop' ? PROPFILL : FILL, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
-    const line = new THREE.LineBasicMaterial({color: INK});
+    const tint = (TINT[d.key] || {})[k];
+    const fillHex = tint ? mix(FILL, tint, .22) : (k === 'prop' ? PROPFILL : FILL);
+    const lineHex = tint ? mix(tint, 0xffffff, .25) : INK;
+    const fill = new THREE.MeshBasicMaterial({color: fillHex, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
+    const line = new THREE.LineBasicMaterial({color: lineHex});
     const solid = new THREE.MeshBasicMaterial({color: 0x8d8d96});
-    d.style[k] = {fill, line, solid, base: fill.color.getHex(), lineBase: INK};
+    d.style[k] = {fill, line, solid, base: fillHex, lineBase: lineHex};
     P.meshes.forEach(m => {
       if (m.geometry.type === 'TubeGeometry') { m.material = solid; return; }
       m.material = fill;
@@ -801,7 +812,7 @@ addEventListener('hashchange', () => show(location.hash.slice(1)));
 
 /* ---------- toggles ---------- */
 let spinOn = true;
-if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spinOn = false; $('bs').setAttribute('aria-pressed','false'); autoRot = false; }
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spinOn = false; autoRot = false; }
 let labelsOn = false;
 $('bl').onclick = () => { labelsOn = !labelsOn; document.body.classList.toggle('labels', labelsOn); $('bl').setAttribute('aria-pressed', labelsOn); };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -820,7 +831,6 @@ $('bp').onclick = () => setParts(!$('parts').classList.contains('on'));
 $('px').onclick = () => setParts(false);
 addEventListener('keydown', e => { if (e.key === 'Escape') setParts(false); });
 $('bx').onclick = () => { if (W.on) setWind(false); explodeT = explodeT ? 0 : 1; $('bx').setAttribute('aria-pressed', !!explodeT); dist = viewDist(); };
-$('bs').onclick = () => { spinOn = !spinOn; $('bs').setAttribute('aria-pressed', spinOn); };
 $('br').onclick = () => { setWind(false); theta = .62; phi = 1.12; explodeT = 1; $('bx').setAttribute('aria-pressed','true'); dist = viewDist(); select(null); };
 
 function scaleBar(){
