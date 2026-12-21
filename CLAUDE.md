@@ -9,7 +9,7 @@ Laman static model 3D drone DIY (`public/index.html`, three.js dari cdnjs). Tiad
 ## Hosting
 
 - Cloudflare Worker bernama `dronediy` (static assets sahaja, config dalam `wrangler.jsonc`).
-- Domain: `tpgpelita.my` dan `www.tpgpelita.my` (custom domain Worker, SSL automatik).
+- Domain: `drone.tpgpelita.my`, `tpgpelita.my` dan `www.tpgpelita.my` (custom domain Worker, SSL automatik).
 - Domain didaftar di **Exabytes**. Nameserver dah ditukar ke Cloudflare:
   `brianna.ns.cloudflare.com` dan `howard.ns.cloudflare.com`. DNS diurus di Cloudflare, bukan Exabytes.
 
