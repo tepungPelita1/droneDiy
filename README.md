@@ -35,7 +35,9 @@ Semua kredit design asal milik pembuat projek masing-masing. Model 3D di sini cu
 
 Laman ni dihoskan sebagai Worker static assets (`wrangler.jsonc`) di `tpgpelita.my` dan `www.tpgpelita.my`.
 
-1. Tambah `tpgpelita.my` sebagai site di Cloudflare (pelan Free), kemudian tukar nameserver di Exabytes kepada dua nameserver yang Cloudflare beri.
+1. Tambah `tpgpelita.my` sebagai site di Cloudflare (pelan Free), kemudian tukar nameserver di Exabytes kepada dua nameserver yang Cloudflare beri:
+   - `brianna.ns.cloudflare.com`
+   - `howard.ns.cloudflare.com`
 2. Tunggu status zone jadi **Active** di Cloudflare.
 3. Deploy, sama ada:
    - Cloudflare dashboard → Workers & Pages → Create → Import a repository → pilih repo ni (auto deploy setiap push ke `main`), atau
