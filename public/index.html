@@ -8,11 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--grid:#ffffff0c;--ink:#ececef;--mut:#8d8d96;--line:#2c2c31;--panel:#141416f2;--red:#ff3b30;--blue:#2f6bff;--org:#5a8dff;--acc:linear-gradient(90deg,#ff3b30,#2f6bff)}
+:root{color-scheme:dark;--bg:#0b0b0c;--grid:#ffffff0c;--ink:#ececef;--mut:#8d8d96;--line:#2c2c31;--panel:#141416f2;--red:#ff3b30;--blue:#2f6bff;--org:#5a8dff}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow:hidden;
-  background:radial-gradient(120% 90% at 50% 45%,transparent 40%,#000a 100%),
+  background:
   repeating-linear-gradient(30deg,var(--grid) 0 1px,transparent 1px 34px),
   repeating-linear-gradient(150deg,var(--grid) 0 1px,transparent 1px 34px),var(--bg)}
 .mono,button,.lbl,.corner,h1,th,.tag{font-family:"JetBrains Mono",ui-monospace,monospace}
@@ -29,14 +29,15 @@ header{position:fixed;top:0;left:0;right:0;padding:16px 20px 0;display:flex;just
 .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
 button{font-size:12px;letter-spacing:.05em;text-transform:uppercase;min-height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:#141416;color:var(--ink);cursor:pointer}
 button:hover{border-color:#4a4a52}
-button[aria-pressed=true]{background:var(--acc);border-color:transparent;color:#fff}
+button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
 button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
 .right{text-align:right}
 .scale{margin-top:10px;font-size:11px;white-space:nowrap}
-.scale b{display:block;height:2px;background:var(--acc);margin:4px 0 0 auto}
+.scale b{display:block;height:2px;background:var(--blue);margin:4px 0 0 auto}
 footer{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;pointer-events:none}
 h1{margin:0;font-size:clamp(26px,5.2vw,50px);line-height:1;font-weight:500;color:#fff;letter-spacing:.01em}
-h1 span{background:var(--acc);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1 span{color:var(--red)}
 .sub{margin:8px 0 0;font-size:13px;color:var(--mut);max-width:36em}
 .ctl{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto;justify-content:flex-end}
 #card{position:fixed;right:20px;top:50%;transform:translateY(-50%);width:min(320px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--red);border-radius:12px;padding:13px 15px;display:none}
@@ -858,19 +859,67 @@ function setWind(on){
 $('bw').onclick = () => setWind(!W.on);
 $('wx').onclick = () => setWind(false);
 
-// air streaks
-const NS = 260, BOX = 170;
-const sGeo = new THREE.BufferGeometry();
-sGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NS*6), 3));
-const sPts = Array.from({length:NS}, () => V((Math.random()*2-1)*BOX, Math.random()*130-55, (Math.random()*2-1)*BOX));
-const streaks = new THREE.LineSegments(sGeo, new THREE.LineBasicMaterial({color:0x3d7bff, transparent:true, opacity:.55}));
+// air: particles with fading trails, carried by the wind plus a slow turbulent flow field
+const NP = 190, TR = 12, BOX = 190;
+const aPos = new Float32Array(NP*(TR-1)*6), aCol = new Float32Array(NP*(TR-1)*6);
+const aGeo = new THREE.BufferGeometry();
+aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+aGeo.setAttribute('color', new THREE.BufferAttribute(aCol, 3));
+const streaks = new THREE.LineSegments(aGeo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
 streaks.frustumCulled = false; streaks.visible = false; scene.add(streaks);
-const qTilt = new THREE.Quaternion(), qNone = new THREE.Quaternion(), UP = V(0,1,0), axis = V();
+const AIR = new THREE.Color(0x3d7bff);
+const parts = Array.from({length:NP}, () => ({trail: Array.from({length:TR}, () => V()), mul:1, life:0, max:1}));
+const across = V(), tmpV = V(), aVel = V(), rel = V();
+function spawn(P, dir, anywhere){
+  across.set(-dir.z, 0, dir.x);
+  const along = anywhere ? (Math.random()*2-1)*BOX : -BOX + Math.random()*30;
+  tmpV.copy(dir).multiplyScalar(along).addScaledVector(across, (Math.random()*2-1)*BOX);
+  tmpV.y = Math.random()*150 - 65;
+  P.trail.forEach(t => t.copy(tmpV));
+  P.mul = .65 + Math.random()*.7; P.life = anywhere ? Math.random()*3 : 0; P.max = 2.5 + Math.random()*3;
+}
+let airDir = null;
+function flow(q, t, out){ // smooth swirling field, roughly -1..1 per axis
+  out.set(Math.sin(q.y*.019 + t*.9) * Math.cos(q.z*.013 - t*.6),
+          .6*Math.sin(q.x*.015 - t*.7 + 1.3) * Math.cos(q.z*.017 + t*.5),
+          Math.cos(q.x*.014 + t*.5) * Math.sin(q.y*.016 - t*.8 + 2.1));
+  return out;
+}
+function airStep(dt, dir, wind, center){
+  if (airDir === null || airDir.dot(dir) < .999){ airDir = dir.clone(); parts.forEach(P => spawn(P, dir, true)); }
+  const R = cur.view.dist * .3, strength = Math.min(1, .2 + wind/9);
+  parts.forEach((P, i) => {
+    const head = P.trail[0];
+    aVel.copy(dir).multiplyScalar(wind * 26 * P.mul);
+    flow(head, W.t, tmpV); aVel.addScaledVector(tmpV, 10 + wind*7);
+    // air bends around the drone instead of passing through it
+    rel.copy(head).sub(center); const r = rel.length();
+    if (r < R && r > 1){ rel.divideScalar(r); const vr = aVel.dot(rel); const k = 1 - r/R; if (vr < 0) aVel.addScaledVector(rel, -vr*k*1.6); aVel.addScaledVector(rel, k*wind*10); }
+    for (let k = TR-1; k > 0; k--) P.trail[k].copy(P.trail[k-1]);
+    head.addScaledVector(aVel, dt);
+    P.life += dt;
+    if (P.life > P.max || tmpV.copy(head).sub(center).dot(dir) > BOX) spawn(P, dir, false);
+    const fade = Math.sin(Math.PI * Math.min(1, P.life / P.max)) * strength;
+    for (let k = 0; k < TR-1; k++){
+      const o = (i*(TR-1) + k) * 6, a = P.trail[k], b = P.trail[k+1];
+      aPos[o]=a.x; aPos[o+1]=a.y; aPos[o+2]=a.z; aPos[o+3]=b.x; aPos[o+4]=b.y; aPos[o+5]=b.z;
+      const c1 = fade * (1 - k/(TR-1)), c2 = fade * (1 - (k+1)/(TR-1));
+      aCol[o]=AIR.r*c1; aCol[o+1]=AIR.g*c1; aCol[o+2]=AIR.b*c1; aCol[o+3]=AIR.r*c2; aCol[o+4]=AIR.g*c2; aCol[o+5]=AIR.b*c2;
+    }
+  });
+  aGeo.attributes.position.needsUpdate = true; aGeo.attributes.color.needsUpdate = true;
+}
+const qTilt = new THREE.Quaternion(), qNone = new THREE.Quaternion(), qBuf = new THREE.Quaternion(), UP = V(0,1,0), axis = V(), eul = new THREE.Euler();
+W.gl = 0; W.gt = 0; W.gn = 2;
 function windStep(dt){
   const d = DESIGNS[cur.key], m = d.mass/1000, dir = windDir();
   W.t += dt;
-  const gust = W.gusts ? 1 + .28*Math.sin(W.t*1.3) + .17*Math.sin(W.t*3.7+1.1) + .09*Math.sin(W.t*7.9+2.3) : 1;
-  const wind = W.speed * Math.max(0, gust);
+  // gusts: random swells that rise and fall, on top of small constant turbulence
+  if (W.gusts){ W.gn -= dt; if (W.gn <= 0){ W.gt = Math.random() < .35 ? 0 : Math.random()*.45; W.gn = 1.2 + Math.random()*3; } }
+  else W.gt = 0;
+  W.gl += (W.gt - W.gl) * Math.min(1, dt*(W.gt > W.gl ? 2.2 : .9));
+  const turb = W.gusts ? .07*Math.sin(W.t*2.3) + .05*Math.sin(W.t*5.1+1.7) + .03*Math.sin(W.t*11.3+.4) : 0;
+  const wind = W.speed * Math.max(0, 1 + W.gl + turb);
   // drift along the wind axis: drag on relative air speed vs tilt from the controller
   const want = Math.atan(drag(wind, d)/(m*G)) + .9*W.x + .5*W.v;
   const cmd = Math.max(-TILT_MAX, Math.min(TILT_MAX, want));
@@ -879,21 +928,17 @@ function windStep(dt){
   W.v += acc*dt; W.x += W.v*dt;
   if (W.x > 1.5) W.lost = true;
   if (W.lost && W.x > 6) resetDrone();
-  // move and tilt the model (1 m of drift = 80 mm on screen, capped)
+  // move and tilt the model (1 m of drift = 80 mm on screen, capped), with buffeting from the gusts
   const shown = Math.min(Math.min(W.x, 1.6) * 80, cur.view.dist * .25);
+  const shake = Math.min(1, W.speed/10) * (.4 + W.gl);
   cur.root.position.copy(dir).multiplyScalar(shown);
+  cur.root.position.y = shake * 2.2 * Math.sin(W.t*2.7) * Math.cos(W.t*1.1);
   axis.crossVectors(UP, dir.clone().negate()).normalize();
   qTilt.setFromAxisAngle(axis, W.tilt);
+  eul.set(shake*.05*Math.sin(W.t*6.3+.5)*Math.sin(W.t*1.7), shake*.03*Math.sin(W.t*.9), shake*.05*Math.cos(W.t*5.1)*Math.sin(W.t*2.3+1));
+  qTilt.multiply(qBuf.setFromEuler(eul));
   cur.root.quaternion.slerp(qTilt, Math.min(1, dt*8));
-  // streaks
-  const p = sGeo.attributes.position, sp = wind*28, len = 6 + wind*2.6;
-  sPts.forEach((q,i) => {
-    q.addScaledVector(dir, sp*dt);
-    if (q.dot(dir) > BOX){ q.addScaledVector(dir, -2*BOX); }
-    p.setXYZ(i*2, q.x, q.y, q.z); p.setXYZ(i*2+1, q.x - dir.x*len, q.y, q.z - dir.z*len);
-  });
-  p.needsUpdate = true;
-  streaks.material.opacity = Math.min(.7, .15 + wind/14);
+  airStep(dt, dir, wind, cur.root.position);
   // readout
   $('wt').textContent = `${(W.tilt*180/Math.PI).toFixed(0)}°`;
   $('wf').textContent = W.x > 2 ? '> 2 m' : `${Math.round(Math.abs(W.x)*100)} cm`;
