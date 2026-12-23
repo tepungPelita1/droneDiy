@@ -2,106 +2,226 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Blueprint: ESP32 micro drone</title>
-<meta name="claude:search" content="Interactive 3D blueprint of four DIY ESP32 micro drone designs: a modular build with a 3D-printed frame, LiteWing with the PCB as the frame, the ESP-FLY kit and the E1 kit. Exploded breakdown view with labelled parts and leader lines, like a technical illustration or assembly diagram. Switch designs, rotate and zoom, tap a part for its name and role, turn on labels, open a parts list showing where each part is sold in Malaysia, and run a wind simulation where the drone tilts into the wind, drifts or gets blown away. Dark blueprint with red and blue highlights.">
+<meta name="theme-color" content="#1b3c9e">
+<meta name="claude:search" content="Interactive 3D blueprint of four DIY ESP32 micro drone designs: a modular build with a 3D-printed frame, LiteWing with the PCB as the frame, the ESP-FLY kit and the E1 kit. Exploded breakdown view with labelled parts and leader lines, like a technical illustration or assembly diagram. Switch designs, rotate and zoom, tap a part for its name and role, turn on labels, open a parts list showing where each part is sold in Malaysia, and run a wind simulation where the drone tilts into the wind, drifts or gets blown away. Each design sits on its own coloured cutting mat with a 10 mm grid. Works on phones and desktop.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=B612:wght@400;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#0b0b0c;--grid:#ffffff0c;--ink:#ececef;--mut:#8d8d96;--line:#2c2c31;--panel:#141416f2;--red:#ff3b30;--blue:#2f6bff;--org:#5a8dff}
-*{box-sizing:border-box;min-width:0}
-html,body{height:100%}
-body{margin:0;color:var(--ink);font:15px/1.5 Geist,system-ui,sans-serif;overflow:hidden;
-  background:
-  repeating-linear-gradient(30deg,var(--grid) 0 1px,transparent 1px 34px),
-  repeating-linear-gradient(150deg,var(--grid) 0 1px,transparent 1px 34px),var(--bg)}
-.mono,button,.lbl,.corner,h1,th,.tag{font-family:"JetBrains Mono",ui-monospace,monospace}
-#stage{position:fixed;inset:0;touch-action:none}
+/* Four cutting mats, one per design. JS sets these five inks from INKS when the design changes. */
+:root{--ground:#1b3c9e;--num:#2749b4;--deep:#0a1a52;--paper:#eef2ff;--sig:#ff8a33;
+  --pad:20px;--tabs:46px;--sl:env(safe-area-inset-left);--sr:env(safe-area-inset-right);--sb:env(safe-area-inset-bottom);--st:env(safe-area-inset-top)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none}
+body{margin:0;color:var(--paper);background:var(--deep);font:15px/1.5 B612,system-ui,sans-serif;overflow:hidden;-webkit-text-size-adjust:100%}
+h1,h2,p,dl,dd{margin:0}
+
+/* backdrop: ground colour, then the big figure number, then the model */
+#ground,#ground i{position:fixed;inset:0}
+#ground i{background:var(--c)}
+#num{position:fixed;left:0;top:0;font-family:Anybody,Impact,sans-serif;font-weight:900;line-height:1;color:var(--num);white-space:nowrap;pointer-events:none;user-select:none;-webkit-user-select:none;transition:color .5s,font-stretch .6s cubic-bezier(.2,.8,.2,1)}
+#stage{position:fixed;inset:0;touch-action:none;cursor:grab}
+#stage:active{cursor:grabbing}
 canvas{display:block;width:100%;height:100%;outline:none}
-#lines{position:fixed;inset:0;pointer-events:none;width:100%;height:100%}
+#lines{position:fixed;inset:0;pointer-events:none;width:100%;height:100%;fill:none;stroke:var(--paper)}
 #labels{position:fixed;inset:0;pointer-events:none}
 body:not(.labels) #lines,body:not(.labels) #labels{display:none}
-.lbl{position:absolute;left:0;top:0;pointer-events:auto;cursor:pointer;white-space:nowrap;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink);background:#0b0b0ce6;border:1px solid var(--line);padding:4px 7px;min-height:0;border-radius:6px;line-height:1.2}
-.lbl:hover{border-color:var(--org);color:#fff}
-.lbl[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
-header{position:fixed;top:0;left:0;right:0;padding:16px 20px 0;display:flex;justify-content:space-between;gap:12px;align-items:flex-start;pointer-events:none}
-.corner{font-size:11.5px;letter-spacing:.08em;color:var(--mut);text-transform:uppercase}
-.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;pointer-events:auto}
-button{font-size:12px;letter-spacing:.05em;text-transform:uppercase;min-height:38px;padding:0 13px;border-radius:9px;border:1px solid var(--line);background:#141416;color:var(--ink);cursor:pointer}
-button:hover{border-color:#4a4a52}
-button.ico{width:38px;padding:0;display:inline-grid;place-items:center}
-button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
-.tabs button[aria-pressed=true]{background:var(--red);border-color:var(--red)}
-button:focus-visible{outline:2px solid var(--org);outline-offset:2px}
-.right{text-align:right}
-.scale{margin-top:10px;font-size:11px;white-space:nowrap}
-.scale b{display:block;height:2px;background:var(--blue);margin:4px 0 0 auto}
-footer{position:fixed;left:0;right:0;bottom:0;padding:0 20px calc(16px + env(safe-area-inset-bottom));display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;pointer-events:none}
-h1{margin:0;font-size:clamp(26px,5.2vw,50px);line-height:1;font-weight:500;color:#fff;letter-spacing:.01em}
-h1 span{color:var(--red)}
-.sub{margin:8px 0 0;font-size:13px;color:var(--mut);max-width:36em}
-.ctl{display:flex;gap:6px;flex-wrap:wrap;pointer-events:auto;justify-content:flex-end}
-#card{position:fixed;right:20px;top:50%;transform:translateY(-50%);width:min(320px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--red);border-radius:12px;padding:13px 15px;display:none}
-#card.on{display:block}
-#card h2{margin:0 0 6px;font:500 13px/1.3 "JetBrains Mono",monospace;letter-spacing:.04em;text-transform:uppercase;color:#fff;display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
-#card p{margin:0;font-size:14px}
-#card small{display:block;margin-top:6px;color:var(--mut);font-size:12.5px}
-#card .x,#parts .x{min-height:28px;padding:0 9px;font-size:11px;flex:none}
-#load{position:fixed;inset:0;display:grid;place-items:center;color:var(--mut);font:13px "JetBrains Mono",monospace;letter-spacing:.08em}
-.hint{font-size:11px;color:var(--mut);margin:6px 0 0;text-align:right}
-#parts{position:fixed;top:0;right:0;bottom:0;width:min(620px,100%);background:#0f0f11;border-left:1px solid var(--line);padding:18px 20px calc(20px + env(safe-area-inset-bottom));overflow-y:auto;transform:translateX(100%);transition:transform .25s ease;z-index:5}
-#parts.on{transform:none}
-#parts h2{margin:0;font:500 13px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center;gap:8px}
-#parts .verdict{margin:14px 0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);font-size:13.5px}
-#parts .verdict b{color:#ff6a5c}
-table{width:100%;border-collapse:collapse;font-size:13.5px}
-th{text-align:left;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:8px 8px 8px 0;border-bottom:1px solid var(--line)}
-td{padding:10px 8px 10px 0;border-bottom:1px solid #1e1e22;vertical-align:top}
-td a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--org);text-underline-offset:3px;display:inline-block;margin:0 10px 4px 0}
-td small{display:block;color:var(--mut);font-size:12px;margin-top:3px}
-.tag{display:inline-block;font-size:10px;letter-spacing:.06em;padding:2px 6px;border-radius:5px;margin-top:5px;border:1px solid var(--blue);color:#8fb0ff}
-.tag.imp{border-color:var(--red);color:#ff7a5c}
-#parts .foot{margin-top:14px;font-size:12px;color:var(--mut)}
-#wind{position:fixed;left:20px;top:50%;transform:translateY(-50%);width:min(290px,calc(100% - 40px));background:var(--panel);border:1px solid var(--line);border-top:2px solid var(--blue);border-radius:12px;padding:13px 15px;display:none;z-index:3}
-#wind.on{display:block}
-#wind h2{margin:0 0 10px;font:500 12px "JetBrains Mono",monospace;letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between;align-items:center}
-#wind label{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:8px}
-#wind label b{color:#fff;font:500 12.5px "JetBrains Mono",monospace}
-input[type=range]{width:100%;accent-color:var(--blue);height:28px;margin:2px 0}
-#wind .row{display:flex;gap:6px;margin-top:8px}
-#wind .row button{flex:1;min-height:32px}
-#wind dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:12px 0 0;font-size:13px}
-#wind dt{color:var(--mut)}#wind dd{margin:0;text-align:right;font:500 13px "JetBrains Mono",monospace}
-#ws{padding:6px 9px;border-radius:8px;margin-top:10px;font:500 12px "JetBrains Mono",monospace;letter-spacing:.05em;text-transform:uppercase;text-align:center;border:1px solid var(--line)}
-#ws.ok{border-color:var(--blue);color:#8fb0ff}#ws.warn{border-color:#ff8a3d;color:#ffad7a}#ws.bad{background:var(--red);border-color:var(--red);color:#fff}
-#wind small{display:block;margin-top:8px;color:var(--mut);font-size:11.5px;line-height:1.4}
-@media(max-width:700px){
-  #wind{top:auto;left:50%;transform:translateX(-50%);bottom:calc(150px + env(safe-area-inset-bottom));padding:10px 12px}
-  body.wind footer h1,body.wind .sub{display:none}
-  #wind dl{margin-top:8px}#wind small{display:none}
-  .lbl{font-size:10px;padding:3px 5px}
-  #tag{display:none}
-  #card{top:auto;bottom:calc(160px + env(safe-area-inset-bottom));right:50%;transform:translateX(50%)}
-  .ctl{justify-content:flex-start}.hint{text-align:left}
-  footer{padding-left:12px;padding-right:12px}header{padding:12px 12px 0}
-  thead{display:none}tr{display:grid;grid-template-columns:1fr auto;padding:10px 0;border-bottom:1px solid #1e1e22}td{border:0;padding:2px 0}td.buy{grid-column:1/-1}
+
+button{font:700 14px/1.1 B612,system-ui,sans-serif;min-height:44px;padding:0 15px;border:0;border-radius:8px;background:var(--deep);color:var(--paper);cursor:pointer;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--sig);outline-offset:2px}
+button[aria-pressed=true]{background:var(--paper);color:var(--deep)}
+.lbl{position:absolute;left:0;top:0;pointer-events:auto;white-space:nowrap;text-align:left;font-size:13px;line-height:1.2;min-height:0;padding:6px 9px;border-radius:5px}
+.lbl::after{content:"";position:absolute;inset:-6px}
+.lbl[aria-pressed=true]{background:var(--sig);color:#14100a}
+
+/* index tabs: the open mat runs up into its own tab */
+header{position:fixed;top:0;left:0;right:0;pointer-events:none;z-index:4}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);background:var(--deep);padding:var(--st) var(--sr) 0 var(--sl);pointer-events:auto}
+.tabs button{min-height:var(--tabs);border-radius:0;background:var(--c);display:flex;align-items:center;gap:9px;padding:0 var(--pad);font-size:15px;color:#fff;transition:opacity .2s}
+.tabs button span{font:800 13px/1 Anybody,sans-serif;font-stretch:80%}
+.tabs button[aria-pressed=true]{background:var(--c);color:#fff}
+.tabs button[aria-pressed=true]::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sig);flex:none}
+.tabs button:focus-visible{outline-offset:-4px;outline-color:#fff}
+.meta{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:14px calc(var(--pad) + var(--sr)) 0 calc(var(--pad) + var(--sl));font-size:13px;line-height:1.3}
+#tag{margin-left:14px}
+.scale{text-align:right;white-space:nowrap}
+.scale b{display:block;height:7px;border:solid var(--paper);border-width:0 1.5px 1.5px;margin:3px 0 0 auto}
+
+footer{position:fixed;left:0;right:0;bottom:0;padding:0 calc(var(--pad) + var(--sr)) calc(18px + var(--sb)) calc(var(--pad) + var(--sl));display:flex;justify-content:space-between;align-items:flex-end;gap:24px;pointer-events:none}
+h1{font:800 clamp(26px,3.3vw,48px)/.98 Anybody,sans-serif;font-stretch:115%;letter-spacing:-.01em}
+h1 span{display:block;color:var(--sig)}
+.sub{text-wrap:pretty;margin-top:10px;font-size:14.5px;line-height:1.45;max-width:34em}
+.side{flex:none;max-width:52%;margin-left:auto}
+.ctl{display:flex;gap:2px;pointer-events:auto;justify-content:flex-end;width:max-content;margin-left:auto}
+.ctl button{border-radius:0}
+.ctl button:first-child{border-radius:9px 0 0 9px}.ctl button:last-child{border-radius:0 9px 9px 0}
+button.ico{width:50px;padding:0;display:inline-grid;place-items:center}
+.hint{text-wrap:balance;font-size:12.5px;line-height:1.45;margin-top:9px;text-align:right}
+
+/* anything you read closely is printed on paper */
+#card,#wind,#parts{background:var(--paper);color:var(--deep);--focus:var(--ground)}
+#card h2,#wind h2,#parts h2{display:flex;justify-content:space-between;align-items:center;gap:10px;font:800 19px/1.1 Anybody,sans-serif;font-stretch:100%}
+.x{min-height:36px;padding:0 12px;font-size:13px;flex:none;position:relative}
+.x::after{content:"";position:absolute;inset:-5px}
+#card button,#wind button,#parts button{background:transparent;color:var(--deep);box-shadow:inset 0 0 0 1.5px var(--deep)}
+#wind button[aria-pressed=true]{background:var(--deep);color:var(--paper)}
+#card :focus-visible,#wind :focus-visible,#parts :focus-visible{outline-color:var(--ground)}
+#card{position:fixed;right:calc(var(--pad) + var(--sr));top:50%;transform:translateY(-50%);width:320px;border-radius:12px;padding:16px 18px 18px;display:none;z-index:2}
+#card.on{display:block;animation:rise .22s ease-out}
+#card h2{align-items:flex-start;margin-bottom:10px}
+#card h2 span{padding-top:7px}
+#card p{font-size:15px}
+#card small{display:block;margin-top:9px;padding-top:9px;border-top:1.5px solid;font-size:13.5px;line-height:1.45}
+#card small:empty{display:none}
+@keyframes rise{from{opacity:0;translate:0 14px}}
+
+#wind{position:fixed;left:calc(var(--pad) + var(--sl));top:calc(var(--tabs) + var(--st) + 46px);width:300px;max-height:calc(100% - var(--tabs) - 60px);overflow-y:auto;border-radius:12px;padding:14px 18px 18px;display:none;z-index:3}
+#wind.on{display:block;animation:rise .22s ease-out}
+#wind label{display:flex;justify-content:space-between;gap:8px;font-size:14px;margin-top:12px}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:36px;margin:0;background:none;color:inherit;cursor:pointer;border-radius:6px}
+input[type=range]::-webkit-slider-runnable-track{height:14px;background:repeating-linear-gradient(90deg,currentColor 0 1.5px,transparent 1.5px calc((100% - 1.5px)/15)) 0 0/100% 8px no-repeat,linear-gradient(currentColor,currentColor) 0 100%/100% 3px no-repeat}
+input[type=range]::-moz-range-track{height:3px;background:currentColor}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:28px;margin-top:-7px;border:3px solid var(--paper);border-radius:7px;background:var(--ground)}
+input[type=range]::-moz-range-thumb{width:14px;height:24px;border:3px solid var(--paper);border-radius:7px;background:var(--ground)}
+#wind .row{display:flex;gap:8px;margin-top:8px}
+#wind .row button{flex:1;padding:0 8px;min-height:40px}
+#wind dl{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin-top:14px;font-size:14px}
+#wind dd{text-align:right;font-weight:700}
+#ws{padding:9px;border-radius:8px;margin-top:12px;font-weight:700;font-size:14px;line-height:1.2;text-align:center;color:#fff;background:#0b6b4f}
+#ws.warn{background:#ffb02e;color:#241500}#ws.bad{background:#c4161c;color:#fff}
+#wind small{display:block;margin-top:11px;font-size:12.5px;line-height:1.45}
+
+#parts{position:fixed;top:calc(var(--tabs) + var(--st));right:0;bottom:0;width:min(600px,100%);padding:0 calc(24px + var(--sr)) calc(24px + var(--sb)) 24px;overflow-y:auto;overscroll-behavior:contain;visibility:hidden;transform:translateX(100%);transition:transform .3s cubic-bezier(.2,.8,.2,1),visibility 0s .3s;z-index:5}
+#parts.on{transform:none;visibility:visible;transition-delay:0s}
+#parts h2{position:sticky;top:0;background:var(--paper);padding:16px 0 12px;font-size:24px;z-index:1}
+#parts .verdict{margin:2px 0 14px;font-size:15px;max-width:38em}
+#parts .verdict b{display:block}
+table{width:100%;border-collapse:collapse;font-size:14.5px;line-height:1.4}
+th{text-align:left;font-size:13px;padding:8px 14px 8px 0;border-bottom:2px solid}
+td{padding:13px 14px 13px 0;border-bottom:1px solid color-mix(in srgb,currentColor 28%,transparent);vertical-align:top}
+th:last-child,td:last-child{padding-right:0}
+td:nth-child(2){white-space:nowrap}
+td b{font-weight:700}
+td a{color:var(--ground);font-weight:700;text-underline-offset:3px;text-decoration-thickness:1.5px;display:block;margin-bottom:7px}
+td small{display:block;font-size:13px;line-height:1.45;margin-top:6px}
+.tag{display:inline-block;font-size:12px;font-weight:700;line-height:1;padding:4px 7px;border-radius:4px;margin-top:6px;background:var(--ground);color:var(--paper)}
+.tag.imp{background:none;color:#a5121a;box-shadow:inset 0 0 0 1.5px}
+#parts .foot{margin-top:16px;font-size:13px}
+#load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-weight:700;pointer-events:none}
+
+@media(hover:hover){
+  .tabs button:not([aria-pressed=true]):hover{text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+  .ctl button:not([aria-pressed=true]):hover,.lbl:not([aria-pressed=true]):hover{background:color-mix(in srgb,var(--deep) 76%,var(--paper))}
+  #card button:hover,#parts button:hover,#wind button:hover{background:var(--deep);color:var(--paper)}
+  td a:hover{text-decoration-thickness:3px}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* tablet and small laptop */
+@media(max-width:1000px){
+  footer{gap:18px;padding-top:12px;background:color-mix(in srgb,var(--ground) 90%,transparent)}
+  #parts{width:100%}
+  .hint{max-width:26em;margin-left:auto}
+}
+
+/* phone, upright: tabs on top, one row of controls under the thumb, panels rise from the bottom */
+@media(max-width:700px){
+  :root{--pad:14px;--tabs:50px}
+  .tabs button{flex-direction:column;justify-content:center;gap:5px;padding:0 2px;font-size:14px;position:relative}
+  .tabs button[aria-pressed=true]::before{position:absolute;left:0;right:0;top:0;width:auto;height:4px;border-radius:0}
+  .meta{padding-top:10px}
+  #tag{display:none}
+  footer{display:block;padding-top:10px;padding-bottom:calc(12px + var(--sb));background:color-mix(in srgb,var(--ground) 94%,transparent)}
+  h1{font-size:21px;line-height:1.1;font-stretch:105%}
+  h1 span{display:inline}
+  .sub{margin-top:5px;font-size:14px}
+  .side{display:flex;flex-direction:column-reverse;max-width:none}
+  .hint{text-align:left;text-wrap:wrap;margin:5px 0 0;max-width:none}
+  body.used .hint .how{display:none}
+  .ctl{display:grid;grid-template-columns:.9fr 1.12fr .8fr 1.12fr 48px;width:100%;margin-top:12px}
+  .ctl button{min-height:50px;padding:0 2px;font-size:clamp(12.5px,3.6vw,14px)}
+  button.ico{width:auto}
+  .lbl{white-space:normal;max-width:112px;width:max-content;font-size:12px;line-height:1.15;padding:5px 7px}
+  body.card footer>:first-child,body.card .hint,body.wind footer>:first-child,body.wind .hint{display:none}
+  #card,#wind{left:calc(10px + var(--sl));right:calc(10px + var(--sr));top:auto;bottom:calc(74px + var(--sb));width:auto;transform:none}
+  #card{padding:12px 14px 14px;max-height:46%;overflow-y:auto}
+  #card h2{margin-bottom:6px}
+  #wind{padding:10px 14px 14px}
+  #wind label{margin-top:4px}
+  input[type=range]{height:40px}
+  #wind .row{margin-top:6px}#wind .row button{min-height:44px}
+  #wind dl{grid-template-columns:repeat(3,1fr);grid-auto-flow:column;grid-template-rows:auto auto;gap:0 10px;margin-top:10px;font-size:12.5px}
+  #wind dd{text-align:left;font-size:17px}
+  #ws{margin-top:10px}
+  #wind small{display:none}
+  #parts{width:100%;padding-left:16px;padding-right:16px;transform:translateY(100%)}
+  #parts h2{font-size:22px}
+  thead{display:none}
+  tbody,table{display:block}
+  tr{display:grid;grid-template-columns:1fr auto;gap:0 14px;padding:15px 0;border-bottom:1px solid color-mix(in srgb,currentColor 28%,transparent)}
+  td{border:0;padding:0}
+  td:first-child{font-size:15.5px}
+  td:nth-child(2){font:800 18px/1.3 Anybody,sans-serif}
+  td:nth-child(2)::before{content:"Qty ";font:400 13px B612,sans-serif}
+  td.buy{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;margin-top:11px}
+  td.buy a{margin:0;min-height:44px;display:inline-flex;align-items:center;padding:6px 13px;border-radius:8px;box-shadow:inset 0 0 0 1.5px;text-decoration:none;font-size:14px;line-height:1.2}
+  td:last-child{grid-column:1/-1;margin-top:9px;font-size:14px}
+  td:last-child::before{content:"Price: "}
+}
+@media(max-width:700px) and (max-height:700px){
+  .sub{font-size:13px;line-height:1.4}
+  body.used .hint{display:none}
+  #wind{padding:6px 12px 10px}
+  #wind h2{font-size:17px}
+  #wind label{margin-top:0;font-size:13px}
+  input[type=range]{height:32px}
+  #wind .row{margin-top:2px}#wind .row button{min-height:40px}
+  #wind dl{margin-top:6px;font-size:11.5px;letter-spacing:-.01em}#wind dd{font-size:15px}
+  #ws{margin-top:6px;padding:7px}
+}
+
+/* phone on its side: keep the height for the model */
+@media(max-height:500px) and (min-width:481px){
+  :root{--tabs:38px;--pad:14px}
+  .tabs button{flex-direction:row;justify-content:flex-start;padding:0 12px;font-size:14px;gap:8px;min-height:38px}
+  .tabs button[aria-pressed=true]::before{position:static;width:9px;height:9px;border-radius:50%}
+  .meta{padding-top:8px}
+  footer{display:flex;padding-bottom:calc(10px + var(--sb));background:none}
+  .side{max-width:none;flex-direction:row}
+  h1{font-size:18px;line-height:1.1}h1 span{display:inline}
+  .sub{font-size:12.5px;line-height:1.35;margin-top:4px;max-width:30em}
+  .hint{display:none}
+  .ctl{display:flex;width:max-content;margin-top:0}
+  .ctl button{min-height:44px;padding:0 12px}button.ico{width:46px}
+  body.wind footer>:first-child{display:none}
+  body.card footer>:first-child{display:block}
+  body.card .scale,body.wind .meta>:first-child{visibility:hidden}
+  #card{transform:none;left:auto;right:calc(var(--pad) + var(--sr));top:calc(var(--tabs) + 10px);bottom:auto;width:290px;max-height:calc(100% - 118px);overflow-y:auto;padding:10px 14px 12px}
+  #card p{font-size:14px;line-height:1.4}
+  #wind{left:calc(var(--pad) + var(--sl));right:auto;top:calc(var(--tabs) + 10px);bottom:auto;width:280px;max-height:calc(100% - var(--tabs) - 20px);padding:6px 12px 10px}
+  #wind h2{font-size:17px}
+  #wind label{margin-top:0;font-size:13px}input[type=range]{height:30px}
+  #wind .row{margin-top:2px}
+  #wind dl{grid-template-columns:repeat(3,auto);grid-auto-flow:column;grid-template-rows:auto auto;gap:0 8px;margin-top:6px;font-size:11.5px;letter-spacing:-.01em}
+  #wind dd{text-align:left;font-size:15px}
+  #ws{margin-top:6px;padding:7px}#wind small{display:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
+<div id="ground" aria-hidden="true"><i style="--c:#1b3c9e"></i></div>
+<div id="num" aria-hidden="true">001</div>
 <div id="stage"></div>
-<svg id="lines" aria-hidden="true"></svg>
+<svg id="lines" aria-hidden="true"><path id="ln" stroke-width="1.25"/><path id="dt" stroke-width="7" stroke-linecap="round"/></svg>
 <div id="labels"></div>
-<div id="load">[ LOADING BLUEPRINT… ]</div>
+<div id="load">Loading blueprint…</div>
 <header>
-  <div>
-    <div class="corner" id="fig">[ FIG.001 ]</div>
-    <div class="tabs" id="seg" role="tablist" aria-label="Choose a design"></div>
-  </div>
-  <div class="corner right">
-    <div id="tag">[ ESP32 MICRO DRONE ]</div>
-    <div class="scale">10 MM<b id="sbar" style="width:40px"></b></div>
+  <div class="tabs" id="seg" role="tablist" aria-label="Choose a design"></div>
+  <div class="meta">
+    <div><span id="fig">Fig. 001</span><span id="tag">ESP32 micro drone</span></div>
+    <div class="scale">10 mm<b id="sbar" style="width:40px"></b></div>
   </div>
 </header>
 <div id="card" role="status" aria-live="polite">
@@ -110,7 +230,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:28px;margin:2px 0}
   <small id="cs"></small>
 </div>
 <section id="wind" aria-label="Wind simulation">
-  <h2><span>Wind simulation</span><button class="x" id="wx" aria-label="Close wind simulation" style="min-height:28px;padding:0 9px;font-size:11px">Close</button></h2>
+  <h2><span>Wind simulation</span><button class="x" id="wx" aria-label="Close wind simulation">Close</button></h2>
   <label for="wv">Wind speed <b id="wvo">4 m/s</b></label>
   <input type="range" id="wv" min="0" max="15" step="0.5" value="4">
   <label for="wd">Coming from <b id="wdo">0° (left)</b></label>
@@ -122,18 +242,18 @@ input[type=range]{width:100%;accent-color:var(--blue);height:28px;margin:2px 0}
 </section>
 <footer>
   <div>
-    <h1 id="ttl">BLUEPRINT<br><span>DRONE_001</span></h1>
+    <h1 id="ttl">Blueprint <span>Drone 001</span></h1>
     <p class="sub" id="sub"></p>
   </div>
-  <div>
+  <div class="side">
     <div class="ctl">
       <button id="bl" aria-pressed="false">Labels</button>
       <button id="bp" aria-pressed="false">Parts list</button>
       <button id="bw" aria-pressed="false">Wind</button>
       <button id="bx" aria-pressed="true">Exploded</button>
-      <button id="br" class="ico" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
+      <button id="br" class="ico" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/></svg></button>
     </div>
-    <p class="hint">Drag to rotate, pinch or scroll to zoom, tap a part. Illustration, not an engineering drawing.</p>
+    <p class="hint"><span class="how">Drag to rotate, pinch or scroll to zoom, tap a part. </span>Illustration, not an engineering drawing.</p>
   </div>
 </footer>
 
@@ -151,7 +271,7 @@ input[type=range]{width:100%;accent-color:var(--blue);height:28px;margin:2px 0}
 <script>
 {
 const $ = id => document.getElementById(id);
-if (!window.THREE) { $('load').textContent = '[ 3D MODEL FAILED TO LOAD. TRY RELOADING. ]'; throw new Error('no three'); }
+if (!window.THREE) { $('load').textContent = 'The 3D model did not load. Check your connection and reload the page.'; throw new Error('no three'); }
 
 /* ---------- designs: text ---------- */
 const DESIGNS = {
@@ -634,8 +754,15 @@ begin('e1'); D.view = {dist:250};
   finish();
 }
 
-/* ---------- blueprint look: white fills + blue edges ---------- */
-const INK = 0xd9d9de, FILL = 0x141417, PROPFILL = 0x1c1c21, SEL = 0x3a0f06, SEL_LINE = 0xff3b30, HOVER_LINE = 0x5a8dff, GUIDE = 0x3d7bff;
+/* ---------- look: flat inks on a cutting mat ---------- */
+// one mat per design: ground, the big number, darkest ink, paper white, highlight
+const INKS = {
+  modul: {ground:0x1b3c9e, num:0x2749b4, deep:0x0a1a52, paper:0xeef2ff, sig:0xff8a33},
+  lite:  {ground:0x0b5c45, num:0x136b52, deep:0x032b20, paper:0xeefaf3, sig:0xf7c948},
+  fly:   {ground:0x5b2180, num:0x6b2d93, deep:0x260a39, paper:0xf9f0ff, sig:0xff8fcb},
+  e1:    {ground:0x93231c, num:0xa52f26, deep:0x3e0907, paper:0xfff2ec, sig:0xffcf3f}
+};
+const css = hex => '#' + hex.toString(16).padStart(6,'0');
 // a touch of colour per design: only the parts that stand out on the real build
 const TINT = {
   modul: {frame:0xff7a1a, imu:0x2dd4bf, batt:0xf5c542},
@@ -643,34 +770,78 @@ const TINT = {
   fly:   {fc:0x34d399, cover:0xf472b6, batt:0xff7a1a},
   e1:    {fc:0x34d399, arms:0xf5c542, batt:0xa78bfa}
 };
+const MAT = {modul:80, lite:80, fly:50, e1:70}; // half the mat's side, mm
+const DARK = {esp32:1, xiao:1, chips:1, mosfet:1}, MID = {motor:1}; // black boards and grey cans; the rest stays paper white
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t).getHex();
 const EXP = 1.8; // exploded distance multiplier
 const KEEP_FACES = 28; // degrees: edges sharper than this are drawn
-Object.values(designs).forEach(d => {
+const res = new THREE.Vector2(1,1);
+
+// flat ink in four fixed tones, picked by which way a face points
+function ink(hex, shade){
+  const m = new THREE.ShaderMaterial({
+    uniforms:{c:{value:new THREE.Color(hex)}, s:{value:new THREE.Color(shade)}}, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1,
+    vertexShader:'varying vec3 n; void main(){ n = mat3(modelMatrix)*normal; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
+    fragmentShader:'uniform vec3 c,s; varying vec3 n; void main(){ float l = dot(normalize(n), vec3(.47,.81,.35)); float k = l>.62 ? 0. : l>.4 ? .13 : l>.02 ? .27 : .44; gl_FragColor = vec4(mix(c,s,k),1.); }'});
+  m.color = m.uniforms.c.value; return m;
+}
+// outer contour: the back faces, pushed out a fixed number of pixels
+const nib = {value:1.6}; // contour width in pixels, finer when the drone is drawn small
+function contour(hex){
+  return new THREE.ShaderMaterial({
+    uniforms:{c:{value:new THREE.Color(hex)}, w:nib, res:{value:res}}, side:THREE.BackSide,
+    vertexShader:`attribute vec3 sn; uniform vec2 res; uniform float w; void main(){ vec4 p = projectionMatrix*modelViewMatrix*vec4(position,1.); vec3 v = mat3(modelViewMatrix)*sn;
+      vec2 d = vec2(projectionMatrix[0][0]*v.x, projectionMatrix[1][1]*v.y)*res; p.xy += d/max(length(d),1e-4)*w*2./res*p.w; gl_Position = p; }`,
+    fragmentShader:'uniform vec3 c; void main(){ gl_FragColor = vec4(c,1.); }'});
+}
+function smoothNormals(geo){ // one shared normal per corner, so the contour closes at box corners
+  if (geo.attributes.sn) return;
+  const p = geo.attributes.position.array, n = geo.attributes.normal.array, seen = new Map(), out = new Float32Array(p.length);
+  const key = i => (Math.round(p[i]*40)+4000)*67108864 + (Math.round(p[i+1]*40)+4000)*8192 + Math.round(p[i+2]*40)+4000;
+  for (let i=0;i<p.length;i+=3){ const k = key(i); let a = seen.get(k); if (!a) seen.set(k, a = [0,0,0]); a[0]+=n[i]; a[1]+=n[i+1]; a[2]+=n[i+2]; }
+  for (let i=0;i<p.length;i+=3){ const a = seen.get(key(i)), l = Math.hypot(...a) || 1; out[i]=a[0]/l; out[i+1]=a[1]/l; out[i+2]=a[2]/l; }
+  geo.setAttribute('sn', new THREE.BufferAttribute(out, 3));
+}
+const P2 = Math.hypot, blend = (a, t) => a[0] + (a[1]-a[0])*t;
+function dress(d){ // runs once per design, the first time it is shown
+  if (d.style) return;
+  const I = INKS[d.key];
   d.style = {};
   Object.entries(d.parts).forEach(([k, P]) => {
     const tint = (TINT[d.key] || {})[k];
-    const fillHex = tint ? mix(FILL, tint, .22) : (k === 'prop' ? PROPFILL : FILL);
-    const lineHex = tint ? mix(tint, 0xffffff, .25) : INK;
-    const fill = new THREE.MeshBasicMaterial({color: fillHex, side:THREE.DoubleSide, polygonOffset:true, polygonOffsetFactor:1, polygonOffsetUnits:1});
-    const line = new THREE.LineBasicMaterial({color: lineHex});
-    const solid = new THREE.MeshBasicMaterial({color: 0x8d8d96});
-    d.style[k] = {fill, line, solid, base: fillHex, lineBase: lineHex};
+    const base = tint || (DARK[k] ? mix(I.deep, I.ground, .45) : MID[k] ? mix(I.paper, I.ground, .3) : I.paper);
+    const lineBase = DARK[k] ? mix(I.paper, I.ground, .15) : I.deep;
+    const fill = ink(base, I.deep), line = new THREE.LineBasicMaterial({color: lineBase}), edge = contour(I.deep);
+    const S = d.style[k] = {base, lineBase, fill, line, tubes: []};
     P.meshes.forEach(m => {
-      if (m.geometry.type === 'TubeGeometry') { m.material = solid; return; }
-      m.material = fill;
-      const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, KEEP_FACES), line);
-      e.raycast = () => {}; m.add(e);
+      if (m.geometry.type === 'TubeGeometry') { const c = m.material.color.getHex(); m.material = ink(c, I.deep); S.tubes.push([m.material, c]); }
+      else {
+        m.material = fill;
+        if (m.geometry.type !== 'TorusGeometry'){ const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, KEEP_FACES), line);
+        e.raycast = () => {}; m.add(e); }
+      }
+      m.geometry.computeBoundingSphere();
+      if (m.geometry.boundingSphere.radius < 2.2) { m.castShadow = false; return; } // pins and chips: too small to need a contour
+      smoothNormals(m.geometry);
+      const o = new THREE.Mesh(m.geometry, edge); o.raycast = () => {}; m.add(o);
     });
   });
   // dashed guides from each part's assembled spot to its exploded spot
   d.root.updateMatrixWorld(true);
   d.guides = new THREE.Group(); d.root.add(d.guides);
+  d.low = [0, 0]; d.high = [0, 0]; d.wide = [0, 0]; // size of the drone in mm: [assembled, exploded]
   d.explodables.forEach(o => {
+    const bb = new THREE.Box3().setFromObject(o);
+    [0, EXP].forEach((e, n) => {
+      const f = o.userData.off;
+      d.low[n] = Math.min(d.low[n], bb.min.y + f.y*e); d.high[n] = Math.max(d.high[n], bb.max.y + f.y*e);
+      const m = bb.getCenter(V()), s = bb.getSize(V()); // round-ish parts: centre distance plus half the longer side
+      d.wide[n] = Math.max(d.wide[n], P2(m.x + f.x*e, m.z + f.z*e) + (P2(m.x, m.z) > 5 ? Math.max(s.x, s.z)/2 : 0));
+    });
     if (o.userData.off.lengthSq() < 1) return;
-    const c = new THREE.Box3().setFromObject(o).getCenter(V()).sub(o.position);
+    const c = bb.getCenter(V()).sub(o.position);
     const g = new THREE.BufferGeometry().setFromPoints([V(), V()]);
-    const l = new THREE.Line(g, new THREE.LineDashedMaterial({color: GUIDE, dashSize:2.2, gapSize:1.8}));
+    const l = new THREE.Line(g, new THREE.LineDashedMaterial({color: I.paper, dashSize:2.2, gapSize:1.8}));
     l.userData = {o, c}; l.raycast = () => {}; l.frustumCulled = false; d.guides.add(l);
   });
   // label anchors: centre of every instance of each part, in that instance's local space
@@ -678,24 +849,94 @@ Object.values(designs).forEach(d => {
   Object.entries(d.parts).forEach(([k, P]) => {
     d.anchors[k] = P.groups.map(g => ({g, p: g.worldToLocal(new THREE.Box3().setFromObject(g).getCenter(V()))}));
   });
-});
+}
+
+/* ---------- the cutting mat: a real 10 mm grid under the drone, with its shadow ---------- */
+const floor = new THREE.Group(); scene.add(floor);
+const gridMat = o => new THREE.LineBasicMaterial({transparent:true, opacity:o, depthWrite:false});
+const fine = new THREE.LineSegments(new THREE.BufferGeometry(), gridMat(.26)), bold = new THREE.LineSegments(new THREE.BufferGeometry(), gridMat(.7));
+const matNums = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({transparent:true, opacity:.6, depthWrite:false}));
+function cutMat(half){ // half = half the mat's side in mm; centimetre numbers run along all four edges
+  const lines = (step, keep) => { const p = []; for (let i=-half;i<=half;i+=step) if (keep(i)) p.push(V(i,0,-half),V(i,0,half),V(-half,0,i),V(half,0,i)); return new THREE.BufferGeometry().setFromPoints(p); };
+  const heavy = i => (i+half) % 50 === 0 || i === half;
+  [fine, bold, matNums].forEach(o => o.geometry.dispose());
+  fine.geometry = lines(10, i => !heavy(i)); bold.geometry = lines(10, heavy);
+  const span = 2*half+20, S = 2048, k = S/span;
+  matNums.geometry = new THREE.PlaneGeometry(span, span);
+  const t = mk(S, S, g => {
+    g.fillStyle = '#fff'; g.font = `700 ${half*.052*k}px B612, Arial, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (let side=0;side<4;side++){ g.save(); g.translate(S/2,S/2); g.rotate(side*Math.PI/2); for (let i=10;i<=2*half;i+=20) g.fillText(i/10+1, (i+10-half)*k, (half+5)*k); g.restore(); }
+  });
+  if (matNums.material.map) matNums.material.map.dispose();
+  matNums.material.map = t; matNums.material.needsUpdate = true;
+}
+const shade = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.ShadowMaterial({opacity:.55, depthWrite:false}));
+shade.receiveShadow = true; shade.rotation.x = matNums.rotation.x = -Math.PI/2;
+floor.add(shade, fine, bold, matNums);
+floor.children.forEach((o,i) => { o.renderOrder = -4+i; });
+const sun = new THREE.DirectionalLight(0xffffff, 1); sun.position.set(94,300,70); sun.castShadow = true;
+sun.shadow.mapSize.setScalar(1024); Object.assign(sun.shadow.camera, {left:-150, right:150, top:150, bottom:-150, near:50, far:600}); sun.shadow.bias = -.002;
+scene.add(sun);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
+
+/* ---------- free area: where the model can sit without a panel over it ---------- */
+const free = {l:0, t:0, r:1, b:1}, eye = {x:0, y:0, tan:0};
+let small = false;
+function measure(){
+  const w = stage.clientWidth, h = stage.clientHeight, on = id => $(id).classList.contains('on') && $(id);
+  small = w <= 700 && h > w*.8;
+  free.l = 0; free.r = w;
+  free.t = $('seg').offsetHeight; free.b = document.querySelector('footer').offsetTop;
+  const wind = on('wind'), card = on('card'), list = on('parts');
+  if (small) [wind, card].forEach(p => { if (p) free.b = Math.min(free.b, p.offsetTop); });
+  else {
+    if (wind) free.l = wind.offsetLeft + wind.offsetWidth;
+    if (card && (w < 1200 || labelsOn)) free.r = card.offsetLeft;
+    if (list && w - list.offsetWidth > 380) free.r = w - list.offsetWidth;
+  }
+}
+const numWide = {}; // width of each number in em, at the font's narrowest and widest
+function fitNum(){ // stretch the number to the shape of the screen: narrow and tall on a phone, wide on a desktop
+  const n = $('num'), t = n.textContent, w = stage.clientWidth, h = stage.clientHeight, top = $('seg').offsetHeight;
+  if (!numWide[t]){
+    const p = n.cloneNode(true); p.removeAttribute('id'); p.style.cssText = 'position:fixed;visibility:hidden;white-space:nowrap;font:900 100px Anybody,Impact,sans-serif'; document.body.append(p);
+    numWide[t] = [50,150].map(s => { p.style.fontStretch = s+'%'; return p.offsetWidth/100; }); p.remove();
+  }
+  const [lo, hi] = numWide[t], slope = (hi-lo)/100 || .001, CAP = .69;
+  const bw = w * (small ? .95 : .92), bh = (h - top) * (small ? .62 : .7);
+  const s = Math.max(50, Math.min(150, 50 + (bw/bh*CAP - lo)/slope));
+  n.style.fontStretch = s.toFixed(1)+'%'; n.style.fontSize = Math.min(bw/(lo + (s-50)*slope), bh/CAP).toFixed(1)+'px';
+  n.style.left = '50%'; n.style.top = (top + (h-top)*(small ? .4 : .44)).toFixed(1)+'px'; n.style.transform = 'translate(-50%,-50%)';
+}
 
 /* ---------- camera controls (orbit + pinch) ---------- */
 const target = V(0,2,0);
-let theta = 0.62, phi = 1.12, dist = 300;
+let theta = 0.62, phi = 1.12, dist = 300;       // where the camera should be
+const cam = {theta, phi, dist};                 // where it is: eases towards the values above
+function home(){ theta = .62; phi = 1.12; const T = Math.PI*2; cam.theta = theta + ((cam.theta-theta+Math.PI)%T+T)%T - Math.PI; }
 function fit(){
   const w = stage.clientWidth, h = stage.clientHeight;
-  renderer.setSize(w,h,false); camera.aspect = w/h;
-  camera.fov = w < h ? 50 : 32; camera.updateProjectionMatrix();
+  renderer.setSize(w,h,false); camera.aspect = w/h; res.set(w,h);
+  measure(); fitNum();
 }
-function placeCam(){
+function placeCam(dt=1){
   phi = Math.min(Math.max(phi,.2),2.6); dist = Math.min(Math.max(dist,50),700);
-  camera.position.set(target.x + dist*Math.sin(phi)*Math.sin(theta), target.y + dist*Math.cos(phi), target.z + dist*Math.sin(phi)*Math.cos(theta));
-  camera.lookAt(target);
+  const w = stage.clientWidth, h = stage.clientHeight, k = Math.min(1, dt*16), q = Math.min(1, dt*7);
+  cam.theta += (theta-cam.theta)*k; cam.phi += (phi-cam.phi)*k; cam.dist += (dist-cam.dist)*Math.min(1, dt*9);
+  // aim at the middle of the free area and zoom so the drone fits inside it
+  const fw = free.r-free.l, fh = free.b-free.t, D = cur.view.dist*(explodeT || W.on ? 1.35 : 1);
+  const R = blend(cur.wide, exploded)*(W.on ? 1.3 : 1.18 - .18*exploded), half = (blend(cur.high, exploded)-blend(cur.low, exploded))/2;
+  const tan = Math.max(1.14*R/Math.sqrt(D*D-R*R)*h/fw, 1.1*(half*.9+R*.44)/D*h/fh);
+  target.y = W.on ? 2 : (blend(cur.high, exploded)+blend(cur.low, exploded))/2;
+  eye.x += ((free.l+free.r)/2 - eye.x)*q; eye.y += ((free.t+free.b)/2 - eye.y)*q; eye.tan += (tan - eye.tan)*q;
+  camera.fov = 2*Math.atan(eye.tan)*180/Math.PI;
+  camera.setViewOffset(w, h, w/2-eye.x, h/2-eye.y, w, h);
+  camera.position.set(target.x + cam.dist*Math.sin(cam.phi)*Math.sin(cam.theta), target.y + cam.dist*Math.cos(cam.phi), target.z + cam.dist*Math.sin(cam.phi)*Math.cos(cam.theta));
+  camera.lookAt(target); camera.updateMatrixWorld();
 }
 const ptrs = new Map(); let pinch0 = 0, dist0 = 0, moved = 0, vel = 0, autoRot = true;
 const el = renderer.domElement;
-el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved = 0; if (ptrs.size===2){ const [p,q] = [...ptrs.values()]; pinch0 = Math.hypot(p.x-q.x,p.y-q.y); dist0 = dist; } autoRot = false; });
+el.addEventListener('pointerdown', e => { el.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved = 0; if (ptrs.size===2){ const [p,q] = [...ptrs.values()]; pinch0 = Math.hypot(p.x-q.x,p.y-q.y); dist0 = dist; } autoRot = false; document.body.classList.add('used'); });
 el.addEventListener('pointermove', e => {
   if (!ptrs.has(e.pointerId)) return;
   const prev = ptrs.get(e.pointerId); const dx = e.clientX-prev.x, dy = e.clientY-prev.y;
@@ -717,25 +958,32 @@ function pick(x,y){
   const hits = ray.intersectObjects(cur.root.children, true).filter(h => h.object.isMesh && h.object.userData.part && h.object.visible && (h.object.userData.part !== 'wire' || cur.wires.visible));
   select(hits.length ? hits[0].object.userData.part : null);
 }
-function paint(k, m){ // 0 normal, 1 hover, 2 selected
-  const s = cur.style[k]; if (!s) return;
-  s.fill.color.setHex(m === 2 ? SEL : s.base);
-  s.line.color.setHex(m === 2 ? SEL_LINE : m === 1 ? HOVER_LINE : s.lineBase);
+let hov = null;
+function paint(){ // the picked part takes the highlight ink, the others fade into the mat
+  const I = INKS[cur.key];
+  Object.entries(cur.style).forEach(([k, s]) => {
+    const dim = sel && k !== sel && k !== hov, lit = !sel && k === hov;
+    const tone = c => dim ? mix(I.ground, c, .16) : k === sel ? mix(c, I.sig, .85) : lit ? mix(c, I.sig, .55) : c;
+    s.to = {fill: new THREE.Color(tone(s.base)), line: new THREE.Color(dim ? mix(I.ground, I.paper, .3) : k === sel ? I.deep : s.lineBase), tubes: s.tubes.map(([, c]) => new THREE.Color(tone(c)))};
+  });
+}
+function easeInk(dt){
+  const q = Math.min(1, dt*12);
+  Object.values(cur.style).forEach(s => { if (!s.to) return; s.fill.color.lerp(s.to.fill, q); s.line.color.lerp(s.to.line, q); s.tubes.forEach(([m], i) => m.color.lerp(s.to.tubes[i], q)); });
 }
 function select(k){
-  if (sel && cur.style[sel]) paint(sel, 0);
-  sel = k;
+  sel = k; hov = null; paint();
+  document.body.classList.toggle('card', !!k);
   labelEls.forEach((b, key) => b.setAttribute('aria-pressed', key === k));
-  if (!k) { $('card').classList.remove('on'); return; }
-  paint(k, 2);
+  if (!k) { $('card').classList.remove('on'); measure(); return; }
   const [t,d,s] = DESIGNS[cur.key].info[k];
   $('ct').textContent = t; $('cd').textContent = d; $('cs').textContent = s;
-  $('card').classList.add('on');
+  $('card').classList.add('on'); measure();
 }
 $('cx').onclick = () => select(null);
 
 /* ---------- labels with leader lines ---------- */
-const labelBox = $('labels'), svg = $('lines');
+const labelBox = $('labels');
 let labelEls = new Map();
 function buildLabels(){
   labelBox.innerHTML = ''; labelEls = new Map();
@@ -744,68 +992,100 @@ function buildLabels(){
     b.className = 'lbl'; b.textContent = DESIGNS[cur.key].info[k][0].replace(/ \(.*\)/,'');
     b.setAttribute('aria-pressed','false');
     b.onclick = () => select(sel === k ? null : k);
-    b.onpointerenter = () => { if (sel !== k) paint(k, 1); };
-    b.onpointerleave = () => { if (sel !== k) paint(k, 0); };
+    b.onpointerenter = e => { if (e.pointerType === 'mouse') { hov = k; paint(); } };
+    b.onpointerleave = () => { hov = null; paint(); };
     labelBox.appendChild(b); labelEls.set(k, b);
   });
 }
-const tmp = V(), camDir = V();
-function layoutLabels(){
-  const W = stage.clientWidth, H = stage.clientHeight, small = W < 700;
-  const top = document.querySelector('header').getBoundingClientRect().bottom + 14;
-  const bot = document.querySelector('footer').getBoundingClientRect().top - 10;
-  const margin = small ? 8 : Math.max(18, W*.05), gap = small ? 20 : 26;
-  const items = [];
+const tmp = V();
+function layoutLabels(dt){
+  const W = stage.clientWidth, H = stage.clientHeight;
+  const top = free.t + (small ? 58 : 46), bot = free.b - (small ? 26 : 24), midX = (free.l+free.r)/2;
+  const margin = small ? 10 : Math.max(20, (free.r-free.l-Math.max(1060, (free.b-free.t)*1.6))/2), gap = small ? 0 : 36;
+  const items = []; let pair = 0;
   labelEls.forEach((b, k) => {
     const hidden = k === 'wire' && !cur.wires.visible;
-    b.style.display = hidden ? 'none' : '';
+    if (b.hidden !== hidden) b.hidden = hidden;
     if (hidden) return;
-    // use the instance nearest the camera so the leader points at something visible
-    let best = null, bd = Infinity;
-    cur.anchors[k].forEach(a => { tmp.copy(a.p); a.g.localToWorld(tmp); const d = tmp.distanceToSquared(camera.position); if (d < bd){ bd = d; best = tmp.clone(); } });
-    best.project(camera);
-    const ax = (best.x*.5+.5)*W, ay = (-best.y*.5+.5)*H;
-    items.push({k, b, ax, ay, w: b.offsetWidth, h: b.offsetHeight});
+    // parts that come in fours take turns: one points at its left-most copy, the next at its right-most
+    const all = cur.anchors[k], side = all.length > 1 ? (pair++ % 2 ? 'R' : 'L') : null;
+    let best = null, n = 0;
+    all.forEach((a, j) => { tmp.copy(a.p); a.g.localToWorld(tmp); tmp.project(camera); if (!best || (side === 'L' ? tmp.x < best.x : tmp.x > best.x)){ best = tmp.clone(); n = j; } });
+    if (!b._w){ b._w = b.offsetWidth; b._h = b.offsetHeight; }
+    let ax = (best.x*.5+.5)*W, ay = (-best.y*.5+.5)*H;
+    if (b._n !== undefined && b._n !== n){ b._dx = b._ax-ax; b._dy = b._ay-ay; } // glide to the new copy instead of jumping
+    const fade = 1 - Math.min(1, dt*9); b._dx = (b._dx||0)*fade; b._dy = (b._dy||0)*fade; b._n = n;
+    ax = b._ax = ax + b._dx; ay = b._ay = ay + b._dy;
+    items.push({k, b, side, ax, ay, w:b._w, h:b._h});
   });
-  // split labels evenly: the left-most anchors go left, the rest go right
-  items.sort((a,b) => a.ax - b.ax).forEach((i,n) => i.side = n < Math.ceil(items.length/2) ? 'L' : 'R');
-  let paths = '';
+  // single parts fill up the two sides evenly, left-most first
+  let room = Math.ceil(items.length/2) - items.filter(i => i.side === 'L').length;
+  items.filter(i => !i.side).sort((a,b) => a.ax - b.ax).forEach(i => { i.side = room-- > 0 ? 'L' : 'R'; });
+  let lines = '', dots = '';
   ['L','R'].forEach(side => {
     const list = items.filter(i => i.side === side).sort((a,b) => a.ay - b.ay);
-    let y = -Infinity;
-    list.forEach(i => { i.y = Math.max(Math.min(Math.max(i.ay, top), bot), y + gap); y = i.y; });
-    y = Infinity;
-    for (let n = list.length-1; n >= 0; n--){ const i = list[n]; i.y = Math.min(i.y, bot, y - gap); y = i.y; }
+    if (small){
+      // upright phone: the drone fills the width, so stack labels in the corners above and below it
+      const near = (a,b) => Math.abs(a.ax-midX) - Math.abs(b.ax-midX), n = Math.ceil(list.length/2);
+      const stack = l => { const m = Math.max(0, ...l.map(i => i.w)); l.forEach(i => { i.reach = m; }); return l.sort(near); };
+      let y = top; stack(list.slice(0,n)).forEach(i => { i.y = y + i.h/2; y += i.h + 9; });
+      y = bot; stack(list.slice(n)).forEach(i => { i.y = y - i.h/2; y -= i.h + 9; });
+    } else {
+      let y = -Infinity;
+      list.forEach(i => { i.y = Math.max(Math.min(Math.max(i.ay, top), bot), y + gap); y = i.y; });
+      y = Infinity;
+      for (let n = list.length-1; n >= 0; n--){ const i = list[n]; i.y = Math.min(i.y, bot, y - gap); y = i.y; }
+    }
     list.forEach(i => {
-      const lx = side === 'L' ? margin : W - margin - i.w;
-      i.b.style.transform = `translate(${lx}px, ${i.y - i.h/2}px)`;
-      const sx = side === 'L' ? lx + i.w + 4 : lx - 4;
-      const kx = side === 'L' ? Math.min(sx + 24, i.ax) : Math.max(sx - 24, i.ax);
-      paths += `<path d="M${sx} ${i.y}H${kx}L${i.ax} ${i.ay}"/><circle cx="${i.ax}" cy="${i.ay}" r="2.4"/>`;
+      const x = side === 'L' ? free.l + margin : free.r - margin - i.w, b = i.b, q = b._x === undefined ? 1 : Math.min(1, dt*10);
+      b._x = (b._x||0) + (x-(b._x||0))*q; b._y = (b._y||0) + (i.y-(b._y||0))*q;
+      b.style.transform = `translate(${b._x.toFixed(1)}px,${(b._y - i.h/2).toFixed(1)}px)`;
+      const sx = side === 'L' ? b._x + i.w : b._x, edge = side === 'L' ? b._x + i.reach + 8 : b._x + i.w - i.reach - 8;
+      const kx = small ? edge : side === 'L' ? Math.min(sx + 28, i.ax) : Math.max(sx - 28, i.ax);
+      const under = small && (side === 'L' ? i.ax < sx : i.ax > sx); // part sits straight below or above its label
+      const from = under ? `M${Math.max(b._x+10, Math.min(b._x+i.w-10, i.ax)).toFixed(1)} ${(b._y + Math.sign(i.ay-b._y)*i.h/2).toFixed(1)}` : `M${sx.toFixed(1)} ${b._y.toFixed(1)}H${kx.toFixed(1)}`;
+      lines += `${from}L${i.ax.toFixed(1)} ${i.ay.toFixed(1)}`;
+      dots += `M${i.ax.toFixed(1)} ${i.ay.toFixed(1)}h.01`;
     });
   });
-  svg.innerHTML = `<g fill="none" stroke="#ffffff59" stroke-width="1">${paths}</g>`.replace(/<circle /g, '<circle fill="#2f6bff" stroke="none" ');
+  $('ln').setAttribute('d', lines); $('dt').setAttribute('d', dots);
 }
 
 /* ---------- design switch ---------- */
-$('seg').innerHTML = KEYS.map(k => `<button role="tab" data-d="${k}" aria-pressed="false">[ ${DESIGNS[k].name} ]</button>`).join('');
+$('seg').innerHTML = KEYS.map(k => `<button role="tab" data-d="${k}" aria-pressed="false" style="--c:${css(INKS[k].ground)}">${DESIGNS[k].name}</button>`).join('');
 $('seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show(b.dataset.d); });
 let explodeT = 1, exploded = 1;
 const viewDist = () => cur.view.dist * (explodeT ? 1.35 : 1);
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+function layMat(k){ // the new mat slides out from under its own tab
+  const I = INKS[k], root = document.documentElement.style;
+  Object.keys(I).forEach(n => root.setProperty('--'+n, css(I[n])));
+  document.querySelector('meta[name=theme-color]').content = css(I.ground);
+  [fine, bold, matNums].forEach(o => o.material.color.setHex(mix(I.ground, I.paper, .62)));
+  shade.material.color.setHex(I.deep); cutMat(MAT[k]);
+  const g = $('ground'), sheet = document.createElement('i'), tab = document.querySelector(`#seg [data-d=${k}]`).getBoundingClientRect();
+  sheet.style.setProperty('--c', css(I.ground)); g.append(sheet);
+  const done = () => { while (g.firstChild !== sheet && sheet.parentNode) g.firstChild.remove(); };
+  if (still || !sheet.animate || !cur) return done();
+  sheet.animate([{clipPath:`inset(0 ${innerWidth-tab.right}px ${innerHeight-tab.bottom}px ${tab.left}px)`},{clipPath:'inset(0)'}], {duration:480, easing:'cubic-bezier(.3,.9,.3,1)'}).onfinish = done;
+}
 function show(k){
   if (!designs[k]) k = 'modul';
+  if (cur && cur.key === k) return;
   if (cur) { select(null); cur.root.visible = false; }
   if (cur) { cur.root.position.set(0,0,0); cur.root.quaternion.identity(); }
-  cur = designs[k]; cur.root.visible = true;
+  layMat(k); dress(designs[k]);
+  cur = designs[k]; cur.root.visible = true; paint();
+  if (!still) exploded = 0; // starts assembled, then comes apart
   if (W.on) { resetDrone(); windReadout(); }
   const T2 = DESIGNS[k];
-  $('ttl').innerHTML = `BLUEPRINT<br><span>${T2.title}</span>`;
+  $('ttl').innerHTML = `Blueprint <span>Drone ${T2.fig}</span>`; $('num').textContent = T2.fig;
   renderParts(k); $('sub').textContent = T2.sub;
-  $('fig').textContent = `[ FIG.${T2.fig} ]`;
-  $('tag').textContent = `[ ${T2.name} / ESP32 ]`;
+  $('fig').textContent = `Fig. ${T2.fig}`;
+  $('tag').textContent = `${T2.name}, ESP32`;
   document.querySelectorAll('#seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.d === k));
   buildLabels();
-  dist = viewDist();
+  dist = viewDist(); measure(); fitNum();
   try { if (location.hash.slice(1) !== k) history.replaceState(null, '', '#' + k); } catch (err) {}
 }
 addEventListener('hashchange', () => show(location.hash.slice(1)));
@@ -814,28 +1094,30 @@ addEventListener('hashchange', () => show(location.hash.slice(1)));
 let spinOn = true;
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) { spinOn = false; autoRot = false; }
 let labelsOn = false;
-$('bl').onclick = () => { labelsOn = !labelsOn; document.body.classList.toggle('labels', labelsOn); $('bl').setAttribute('aria-pressed', labelsOn); };
+$('bl').onclick = () => { labelsOn = !labelsOn; document.body.classList.toggle('labels', labelsOn); $('bl').setAttribute('aria-pressed', labelsOn); labelEls.forEach(b => { b._x = b._w = b._n = undefined; }); measure(); };
 const esc = t => String(t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function renderParts(k){
   const P = PARTS[k];
   $('ph').textContent = `Parts list / ${DESIGNS[k].name}`;
   $('pv').innerHTML = P.verdict;
   $('pt').innerHTML = P.rows.map(([name, qty, links, price, st, note]) => `<tr>
-    <td>${esc(name)}<br><span class="tag ${st === 'imp' ? 'imp' : ''}">${st === 'imp' ? 'IMPORT' : 'SOLD IN MY'}</span>${note ? `<small>${esc(note)}</small>` : ''}</td>
+    <td><b>${esc(name)}</b><br><span class="tag ${st === 'imp' ? 'imp' : ''}">${st === 'imp' ? 'Import' : 'Sold in Malaysia'}</span>${note ? `<small>${esc(note)}</small>` : ''}</td>
     <td>${esc(qty)}</td>
     <td class="buy">${links.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join('')}</td>
     <td>${esc(price)}</td></tr>`).join('');
 }
-const setParts = on => { $('parts').classList.toggle('on', on); $('bp').setAttribute('aria-pressed', on); if (on) select(null); };
+const setParts = on => { $('parts').classList.toggle('on', on); $('bp').setAttribute('aria-pressed', on); if (on) { select(null); $('parts').scrollTop = 0; } measure(); };
 $('bp').onclick = () => setParts(!$('parts').classList.contains('on'));
 $('px').onclick = () => setParts(false);
 addEventListener('keydown', e => { if (e.key === 'Escape') setParts(false); });
 $('bx').onclick = () => { if (W.on) setWind(false); explodeT = explodeT ? 0 : 1; $('bx').setAttribute('aria-pressed', !!explodeT); dist = viewDist(); };
-$('br').onclick = () => { setWind(false); theta = .62; phi = 1.12; explodeT = 1; $('bx').setAttribute('aria-pressed','true'); dist = viewDist(); select(null); };
+$('br').onclick = () => { setWind(false); home(); explodeT = 1; $('bx').setAttribute('aria-pressed','true'); dist = viewDist(); select(null); };
 
 function scaleBar(){
-  const a = target.clone().project(camera), b = target.clone().add(V(10,0,0).applyAxisAngle(V(0,1,0), theta)).project(camera);
-  $('sbar').style.width = Math.max(8, Math.min(160, Math.abs(a.x-b.x)/2*stage.clientWidth)).toFixed(0)+'px';
+  const a = target.clone().project(camera), b = target.clone().add(V(10,0,0).applyAxisAngle(V(0,1,0), cam.theta)).project(camera);
+  const px = Math.abs(a.x-b.x)/2*stage.clientWidth;
+  nib.value = Math.max(.7, Math.min(1.8, px*.065));
+  $('sbar').style.width = Math.max(8, Math.min(160, px)).toFixed(0)+'px';
 }
 
 /* ---------- wind simulation ----------
@@ -863,21 +1145,21 @@ $('wg').onclick = () => { W.gusts = !W.gusts; $('wg').setAttribute('aria-pressed
 $('wr').onclick = resetDrone;
 function setWind(on){
   W.on = on; $('wind').classList.toggle('on', on); document.body.classList.toggle('wind', on); $('bw').setAttribute('aria-pressed', on);
-  if (on){ autoRot = false; theta = .62; phi = 1.12; explodeT = 0; $('bx').setAttribute('aria-pressed','false'); dist = cur.view.dist * 1.35; resetDrone(); windReadout(); }
-  streaks.visible = on;
+  if (on){ autoRot = false; home(); explodeT = 0; select(null); $('bx').setAttribute('aria-pressed','false'); dist = cur.view.dist * 1.35; resetDrone(); windReadout(); }
+  streaks.visible = on; measure();
 }
 $('bw').onclick = () => setWind(!W.on);
 $('wx').onclick = () => setWind(false);
 
 // air: particles with fading trails, carried by the wind plus a slow turbulent flow field
 const NP = 190, TR = 12, BOX = 190;
-const aPos = new Float32Array(NP*(TR-1)*6), aCol = new Float32Array(NP*(TR-1)*6);
+const aPos = new Float32Array(NP*(TR-1)*6), aCol = new Float32Array(NP*(TR-1)*8);
 const aGeo = new THREE.BufferGeometry();
 aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
-aGeo.setAttribute('color', new THREE.BufferAttribute(aCol, 3));
-const streaks = new THREE.LineSegments(aGeo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, blending:THREE.AdditiveBlending, depthWrite:false}));
+aGeo.setAttribute('color', new THREE.BufferAttribute(aCol, 4));
+const streaks = new THREE.LineSegments(aGeo, new THREE.LineBasicMaterial({vertexColors:true, transparent:true, depthWrite:false}));
 streaks.frustumCulled = false; streaks.visible = false; scene.add(streaks);
-const AIR = new THREE.Color(0x3d7bff);
+aCol.fill(1);
 const parts = Array.from({length:NP}, () => ({trail: Array.from({length:TR}, () => V()), mul:1, life:0, max:1}));
 const across = V(), tmpV = V(), aVel = V(), rel = V();
 function spawn(P, dir, anywhere){
@@ -914,7 +1196,7 @@ function airStep(dt, dir, wind, center){
       const o = (i*(TR-1) + k) * 6, a = P.trail[k], b = P.trail[k+1];
       aPos[o]=a.x; aPos[o+1]=a.y; aPos[o+2]=a.z; aPos[o+3]=b.x; aPos[o+4]=b.y; aPos[o+5]=b.z;
       const c1 = fade * (1 - k/(TR-1)), c2 = fade * (1 - (k+1)/(TR-1));
-      aCol[o]=AIR.r*c1; aCol[o+1]=AIR.g*c1; aCol[o+2]=AIR.b*c1; aCol[o+3]=AIR.r*c2; aCol[o+4]=AIR.g*c2; aCol[o+5]=AIR.b*c2;
+      const q = (i*(TR-1) + k) * 8; aCol[q+3] = c1; aCol[q+7] = c2;
     }
   });
   aGeo.attributes.position.needsUpdate = true; aGeo.attributes.color.needsUpdate = true;
@@ -961,9 +1243,14 @@ function windStep(dt){
 
 /* ---------- loop ---------- */
 const clock = new THREE.Clock();
+let tick = false, floorY = -20, slow = 0, ratio = Math.min(devicePixelRatio, 2);
+function pace(dt){ // phone struggling? draw fewer pixels
+  slow = slow*.97 + (dt > .03 ? .03 : 0);
+  if (slow > .8 && ratio > 1){ ratio = Math.max(1, ratio-.5); renderer.setPixelRatio(ratio); slow = 0; }
+}
 function frame(){
   const dt = Math.min(clock.getDelta(), .05);
-  if (autoRot && !ptrs.size) theta += dt*.15;
+  if (autoRot && !ptrs.size && !labelsOn && !sel) theta += dt*.15;
   else if (!ptrs.size && Math.abs(vel) > 1e-4) { theta += vel; vel *= .92; }
   exploded += (explodeT - exploded) * Math.min(1, dt*5);
   cur.explodables.forEach(o => o.position.copy(o.userData.base).addScaledVector(o.userData.off, exploded*EXP));
@@ -979,13 +1266,19 @@ function frame(){
   if (W.on) thrust = windStep(dt);
   else if (cur.root.position.lengthSq() > .01 || cur.root.quaternion.w < .9999){ cur.root.position.multiplyScalar(1 - Math.min(1, dt*4)); cur.root.quaternion.slerp(qNone, Math.min(1, dt*4)); }
   if (spinOn) cur.props.forEach(p => p.userData.spin.rotation.y += p.userData.dir*dt*26*thrust);
-  placeCam(); renderer.render(scene, camera);
-  if (labelsOn) layoutLabels(); scaleBar();
+  // the mat lies just under the drone, and drops away when it comes apart or flies
+  floorY += ((W.on ? cur.low[0] - 34 : cur.low[0] + (cur.low[1]-cur.low[0])*exploded - 4 - 8*exploded) - floorY) * Math.min(1, dt*(W.on ? 4 : 14)); floor.position.y = floorY;
+  easeInk(dt); placeCam(dt);
+  renderer.shadowMap.needsUpdate = (tick = !tick); // shadow every other frame
+  if (!small || !$('parts').classList.contains('on')) renderer.render(scene, camera); // the list covers the model on a phone
+  if (labelsOn) layoutLabels(dt); scaleBar(); pace(dt);
   requestAnimationFrame(frame);
 }
 new ResizeObserver(fit).observe(stage);
 show(location.hash.slice(1) || 'modul');
-fit(); placeCam();
+fit(); eye.x = (free.l+free.r)/2; eye.y = (free.t+free.b)/2; eye.tan = .3; placeCam();
+new ResizeObserver(() => { measure(); labelEls.forEach(b => { b._w = undefined; }); }).observe(document.querySelector('footer'));
+if (document.fonts) document.fonts.ready.then(() => { cutMat(MAT[cur.key]); Object.keys(numWide).forEach(t => delete numWide[t]); measure(); fitNum(); labelEls.forEach(b => { b._w = undefined; }); });
 $('load').remove();
 requestAnimationFrame(frame);
 }
